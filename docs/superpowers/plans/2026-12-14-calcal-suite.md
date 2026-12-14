@@ -37,11 +37,11 @@
 - **Monorepo layout** exactly as §6.2, plus `scripts/` only for one-off seed generation (not committed as runtime code) and `migrations/` at root.
 - **Schema extensions required by the spec's UI:** `foods.food_group` (`protein|carb|fat|vegetable`) for meal group coverage; `recipes.servings` for per-serving math; `recipes.source_code` + `recipes.source_url` for the per-row citation rule.
 - **Categories stay `protein|carb|fat|mixed`** exactly as §8; `food_group` is the planner's coverage dimension.
-- **API path per app:** each worker mounts the shared router under its own base: `/api/v1` (Tính), `/an/api/v1` (Ăn), `/tra-cuu/api/v1` (Tra cứu). The client always fetches `${import.meta.env.BASE_URL}api/v1/*`, so one router serves all.
-- **App bases:** Vite `base` = `/`, `/an/`, `/tra-cuu/`; Cloudflare static assets get matching `basePath`; workers are named `calcal-tinh`, `calcal-an`, `calcal-tra-cuu`.
-- **Cross-app URLs:** `packages/ui/src/lib/urls.ts` reads optional `VITE_TINH_URL`, `VITE_AN_URL`, `VITE_TRA_CUU_URL`, falling back to `/`, `/an/`, `/tra-cuu/`. Committed `.env.development` files point at localhost ports (5173/5174/5175) so browser journeys work locally; production builds use path defaults unless env is supplied at deploy time.
+- **API path per app:** each worker mounts the shared router under its own base: `/api/v1` (Tính), `/plan/api/v1` (Ăn), `/lookup/api/v1` (Tra cứu). The client always fetches `${import.meta.env.BASE_URL}api/v1/*`, so one router serves all.
+- **App bases:** Vite `base` = `/`, `/plan/`, `/lookup/`; Cloudflare static assets get matching `basePath`; workers are named `calcal-calc`, `calcal-plan`, `calcal-lookup`.
+- **Cross-app URLs:** `packages/ui/src/lib/urls.ts` reads optional `VITE_TINH_URL`, `VITE_AN_URL`, `VITE_TRA_CUU_URL`, falling back to `/`, `/plan/`, `/lookup/`. Committed `.env.development` files point at localhost ports (5173/5174/5175) so browser journeys work locally; production builds use path defaults unless env is supplied at deploy time.
 - **Local dev:** each app runs `cf dev`; all three Vite configs set `persistState: { path: "../../.cloudflare/state" }` so they share one D1. Ports 5173/5174/5175, `strictPort: true`.
-- **Routing:** tiny typed history router in `packages/ui` (no router dependency). Tra cứu routes: `/`, `/thuc-pham/:slug`, `/mon-an/:slug`, `/nguon`.
+- **Routing:** tiny typed history router in `packages/ui` (no router dependency). Tra cứu routes: `/`, `/foods/:slug`, `/recipes/:slug`, `/sources`.
 - **NSD sources:** NIN rows are fetched from the official NIN portal API (`https://viendinhduong.vn/api/fe/foodNatunal/getPageFoodData`) and cited as `NIN-2017-<code>` with the NIN lookup-tool URL. USDA rows are fetched from FDC and cited as `USDA-SR-<fdcId>` with `https://fdc.nal.usda.gov/fdc-app.html#/food-details/<fdcId>/nutrients`. A seed-generation script lives in `/tmp`, not the repo; committed SQL contains the final values.
 
 ---

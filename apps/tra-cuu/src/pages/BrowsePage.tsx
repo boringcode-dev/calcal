@@ -142,7 +142,7 @@ export function BrowsePage({ initialTab }: { initialTab: Tab }) {
 											>
 												<div>
 													<Link
-														to={`/thuc-pham/${food.slug}`}
+														to={`/foods/${food.slug}`}
 														className="font-display text-xl font-semibold text-ink underline-offset-4 hover:underline"
 													>
 														{name}
@@ -191,7 +191,7 @@ export function BrowsePage({ initialTab }: { initialTab: Tab }) {
 											<li key={recipe.slug} className="border border-line bg-surface p-4">
 												<div className="flex items-start justify-between gap-2">
 													<Link
-														to={`/mon-an/${recipe.slug}`}
+														to={`/recipes/${recipe.slug}`}
 														className="font-display text-xl font-semibold text-ink underline-offset-4 hover:underline"
 													>
 														{name}

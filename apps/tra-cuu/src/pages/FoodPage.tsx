@@ -124,7 +124,7 @@ export function FoodPage({ slug }: { slug: string }) {
 				<a href={foodHandoffUrl(food.slug)} className={buttonVariants({ variant: "primary" })}>
 					{t.lookup.addToPlan}
 				</a>
-				<Link to="/nguon" className="text-sm text-accent underline underline-offset-4">
+				<Link to="/sources" className="text-sm text-accent underline underline-offset-4">
 					{t.lookup.sourcesTitle}
 				</Link>
 			</div>

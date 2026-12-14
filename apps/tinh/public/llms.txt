@@ -5,8 +5,8 @@
 ## Apps
 
 - [CalCal Tính](/): calculate BMR, TDEE, calorie targets and macros.
-- [CalCal Ăn](/an/): turn calorie and macro targets into a Vietnamese meal plan.
-- [CalCal Tra cứu](/tra-cuu/): look up foods and recipes with per-row sources.
+- [CalCal Ăn](/plan/): turn calorie and macro targets into a Vietnamese meal plan.
+- [CalCal Tra cứu](/lookup/): look up foods and recipes with per-row sources.
 
 ## Sources
 
