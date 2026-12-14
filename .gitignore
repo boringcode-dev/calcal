@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.cloudflare/
+.wrangler/
+coverage/
+.playwright-cli/
+.superpowers/
+.DS_Store
+*.local
+.env.local
+.env.*.local

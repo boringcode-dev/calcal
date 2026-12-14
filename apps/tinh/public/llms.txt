@@ -1,0 +1,14 @@
+# CalCal
+
+> Vietnamese-first nutrition tools: a calorie/TDEE/macro calculator, a meal planner, and a cited food and recipe reference. Every number traces to a formula or food-data source (NIN 2017, USDA FDC).
+
+## Apps
+
+- [CalCal Tính](/): calculate BMR, TDEE, calorie targets and macros.
+- [CalCal Ăn](/an/): turn calorie and macro targets into a Vietnamese meal plan.
+- [CalCal Tra cứu](/tra-cuu/): look up foods and recipes with per-row sources.
+
+## Sources
+
+- National Institute of Nutrition (Vietnam) food composition data: https://viendinhduong.vn/vi/cong-cu-va-tien-ich/gia-tri-dinh-duong-thuc-pham
+- USDA FoodData Central SR Legacy: https://fdc.nal.usda.gov/

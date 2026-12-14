@@ -1,0 +1,17 @@
+{
+	"name": "@calcal/api",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "cf workers types && tsc --noEmit",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@calcal/calc": "*",
+		"hono": "5.0.3"
+	}
+}

@@ -1,0 +1,20 @@
+{
+	"name": "@calcal/tra-cuu",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"scripts": {
+		"dev": "cf dev",
+		"build": "cf build",
+		"typecheck": "cf workers types && tsc --noEmit"
+	},
+	"dependencies": {
+		"@calcal/api": "*",
+		"@calcal/calc": "*",
+		"@calcal/i18n": "*",
+		"@calcal/ui": "*",
+		"hono": "5.0.3",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	}
+}

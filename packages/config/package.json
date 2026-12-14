@@ -1,0 +1,12 @@
+{
+	"name": "@calcal/config",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"exports": {
+		"./eslint": "./eslint.config.js",
+		"./prettier": "./prettier.config.js",
+		"./tsconfig": "./tsconfig.base.json",
+		"./vite-csp": "./vite-csp.js"
+	}
+}
