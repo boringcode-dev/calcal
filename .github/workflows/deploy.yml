@@ -63,10 +63,11 @@ jobs:
         run: |
           set -euo pipefail
           cd apps/tinh
-          db_id=$(npx cf d1 list --name calcal --fields uuid | jq -r '(.result // .) | if type == "array" then (.[0].uuid // .[0].id // empty) else (.uuid // .id // empty) end')
+          d1_id_filter='(if type == "array" then (.[0] // {}) elif type == "object" then ((if has("result") then .result else . end) | (if type == "array" then (.[0] // {}) else . end)) else {} end) | (.uuid // .id // empty)'
+          db_id=$(npx cf d1 list --name calcal --fields uuid | jq -r "$d1_id_filter")
           if [ -z "$db_id" ]; then
             created=$(npx cf d1 create --name calcal)
-            db_id=$(jq -r '(.result // .) | if type == "array" then (.[0].uuid // .[0].id // empty) else (.uuid // .id // empty) end' <<<"$created")
+            db_id=$(jq -r "$d1_id_filter" <<<"$created")
           fi
           if [ -z "$db_id" ]; then
             echo "::error::Could not determine the calcal D1 database ID."

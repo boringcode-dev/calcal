@@ -6,6 +6,7 @@ coverage/
 .playwright-cli/
 .superpowers/
 .DS_Store
+.envrc
 *.local
 .env.local
 .env.*.local
