@@ -1,0 +1,5 @@
+.cloudflare/
+.playwright-cli/
+.superpowers/
+.wrangler/
+package-lock.json
