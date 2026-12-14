@@ -15,7 +15,7 @@ export function AppShell({ current, children }: { current: AppId; children: Reac
 				{t.common.skipToContent}
 			</a>
 			<Header current={current} />
-			<main id="main" className="mx-auto min-h-dvh w-full max-w-5xl flex-1 px-4 py-8">
+			<main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
 				{children}
 			</main>
 			<Footer current={current} />

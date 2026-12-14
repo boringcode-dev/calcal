@@ -7,13 +7,14 @@ export default defineConfig(({ mode }) => {
 	const local = mode === "development" || mode === "test";
 	return {
 		worker: {
-			name: "calcal-tinh",
+			name: "calcal-calc",
 			compatibilityDate: "2026-12-14",
 			entrypoint,
 			assets: {
 				notFoundHandling: "single-page-application",
 				runWorkerFirst: ["/api/*", "/sitemap.xml", "/robots.txt"],
 			},
+			domains: ["calcal.boringcode.dev"],
 			env: {
 				DB: bindings.d1({
 					name: "calcal",

@@ -14,8 +14,8 @@ export function App() {
 		window.scrollTo({ top: 0 });
 	}, [route.path]);
 
-	const foodMatch = matchPath("/thuc-pham/:slug", route.path);
-	const recipeMatch = matchPath("/mon-an/:slug", route.path);
+	const foodMatch = matchPath("/foods/:slug", route.path);
+	const recipeMatch = matchPath("/recipes/:slug", route.path);
 
 	let page: ReactNode;
 	if (route.path === "/") {
@@ -24,7 +24,7 @@ export function App() {
 		page = <FoodPage slug={foodMatch.slug} />;
 	} else if (recipeMatch?.slug) {
 		page = <RecipePage slug={recipeMatch.slug} />;
-	} else if (route.path === "/nguon") {
+	} else if (route.path === "/sources") {
 		page = <SourcesPage />;
 	} else {
 		page = <NotFoundPage />;

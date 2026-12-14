@@ -10,15 +10,15 @@ app.get("/sitemap.xml", async (c) => {
 	const [foods, recipes] = await Promise.all([listFoods(c.env.DB), listRecipes(c.env.DB)]);
 	const entries: SitemapEntry[] = [
 		{ loc: `${origin}/`, changefreq: "monthly", priority: 1 },
-		{ loc: `${origin}/an/`, changefreq: "monthly", priority: 0.9 },
-		{ loc: `${origin}/tra-cuu/`, changefreq: "weekly", priority: 0.9 },
+		{ loc: `${origin}/plan/`, changefreq: "monthly", priority: 0.9 },
+		{ loc: `${origin}/lookup/`, changefreq: "weekly", priority: 0.9 },
 		...foods.map((food) => ({
-			loc: `${origin}/tra-cuu/thuc-pham/${food.slug}`,
+			loc: `${origin}/lookup/foods/${food.slug}`,
 			changefreq: "monthly" as const,
 			priority: 0.8,
 		})),
 		...recipes.map((recipe) => ({
-			loc: `${origin}/tra-cuu/mon-an/${recipe.slug}`,
+			loc: `${origin}/lookup/recipes/${recipe.slug}`,
 			changefreq: "monthly" as const,
 			priority: 0.8,
 		})),

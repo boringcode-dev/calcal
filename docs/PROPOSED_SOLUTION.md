@@ -12,8 +12,8 @@ CalCal is a suite of **three small, Vietnamese-first nutrition web apps** under 
 | App                | One job                                                     | URL       | Cadence    | Search intent (VI)                                   |
 | ------------------ | ----------------------------------------------------------- | --------- | ---------- | ---------------------------------------------------- |
 | **CalCal Tính**    | Calculate calories, TDEE and macros in ~30 seconds          | `/`       | one-shot   | "tính TDEE", "tính calo", "BMR"                      |
-| **CalCal Ăn**      | Turn calorie/macro targets into a Vietnamese meal plan      | `/an`     | weekly     | "thực đơn giảm cân", "lên thực đơn theo calo"        |
-| **CalCal Tra cứu** | Look up the nutrition of any food or recipe, with citations | `/tra-cuu` | occasional | "phở bò bao nhiêu calo", "bảng thành phần thực phẩm" |
+| **CalCal Ăn**      | Turn calorie/macro targets into a Vietnamese meal plan      | `/plan`   | weekly     | "thực đơn giảm cân", "lên thực đơn theo calo"        |
+| **CalCal Tra cứu** | Look up the nutrition of any food or recipe, with citations | `/lookup` | occasional | "phở bò bao nhiêu calo", "bảng thành phần thực phẩm" |
 
 _(App names are working names; the brand is CalCal.)_
 
@@ -134,10 +134,10 @@ flowchart TB
         subgraph W1["Worker 1 — route /"]
             S1["SPA Tính + /api/v1"]
         end
-        subgraph W2["Worker 2 — route /an/*"]
+        subgraph W2["Worker 2 — route /plan/*"]
             S2["SPA Ăn + /api/v1"]
         end
-        subgraph W3["Worker 3 — route /tra-cuu/*"]
+        subgraph W3["Worker 3 — route /lookup/*"]
             S3["SPA Tra cứu + /api/v1"]
         end
         D1[("D1 — one SQLite database<br/>foods · recipes · recipe_ingredients")]
@@ -203,12 +203,12 @@ sequenceDiagram
     U->>T: nhập hồ sơ + mục tiêu
     T->>T: BMR/TDEE/macro (pure client-side functions)
     T-->>U: kết quả + nút "Lên thực đơn"
-    U->>A: /an?kcal=1800&protein=140&carbs=180&fat=60&goal=cut&pace=0.5
+    U->>A: /plan?kcal=1800&protein=140&carbs=180&fat=60&goal=cut&pace=0.5
     A->>A: parse targets, pre-fill, generate plan
     A-->>U: thực đơn theo đúng targets
     U->>C: mở trang món ăn từ thực đơn
     C-->>U: dinh dưỡng món ăn + nguồn trích dẫn
-    U->>A: /an?food=pho-bo&meal=1 (thêm món vào bữa)
+    U->>A: /plan?food=pho-bo&meal=1 (thêm món vào bữa)
 ```
 
 - Handoff is **stateless**: all state lives in URL query parameters; the receiving app validates and pre-fills them. Users never re-enter a number (the Messenger lesson, §2.5).
@@ -217,7 +217,7 @@ sequenceDiagram
 
 ### 6.5 Deployment & routing
 
-- **One domain, three Workers by path:** `/` → Worker 1, `/an/*` → Worker 2, `/tra-cuu/*` → Worker 3 (Workers routes on one zone), so a fresh domain keeps one authority pool. **Fallback:** subdomains (`tinh.` / `an.` / `tra-cuu.`) if path routing fights the `cf` tooling — verify Workers route-by-path support in the `cf` docs at implementation time and fall back if needed.
+- **One domain, three Workers by path:** `/` → Worker 1, `/plan/*` → Worker 2, `/lookup/*` → Worker 3 (Workers routes on one zone), so a fresh domain keeps one authority pool. **Fallback:** subdomains (`calc.` / `plan.` / `lookup.`) if path routing fights the `cf` tooling — verify Workers route-by-path support in the `cf` docs at implementation time and fall back if needed.
 - **Local dev:** each app runs `cf dev` with a shared D1 persist path so all three see the same simulated database.
 - **Deploy:** `cf deploy` per app, independent release trains. Deployment happens only after the owner has verified locally.
 

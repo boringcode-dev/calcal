@@ -5,7 +5,7 @@ import type { AppId } from "./header";
 export function Footer({ current }: { current: AppId }) {
 	const { t, lang } = useLang();
 	return (
-		<footer className="mt-16 border-t border-line">
+		<footer className="border-t border-line">
 			<div className="mx-auto grid max-w-5xl gap-3 px-4 py-8 text-sm text-muted sm:grid-cols-2">
 				<div>
 					<p className="m-0 font-display text-lg font-semibold text-ink">
@@ -16,7 +16,7 @@ export function Footer({ current }: { current: AppId }) {
 				<div className="sm:text-right">
 					<p className="m-0">{t.common.disclaimer}</p>
 					<a
-						href={withLang(`${APP_URLS.traCuu}nguon`, lang)}
+						href={withLang(`${APP_URLS.traCuu}sources`, lang)}
 						className="mt-2 inline-block text-accent underline underline-offset-4"
 					>
 						{t.common.sources}

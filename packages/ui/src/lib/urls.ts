@@ -15,9 +15,9 @@ function devUrl(port: number, path: string): string | undefined {
 
 export const APP_URLS = {
 	tinh: withTrailingSlash(import.meta.env.VITE_TINH_URL ?? devUrl(5173, "/") ?? "/"),
-	an: withTrailingSlash(import.meta.env.VITE_AN_URL ?? devUrl(5174, "/an/") ?? "/an/"),
+	an: withTrailingSlash(import.meta.env.VITE_AN_URL ?? devUrl(5174, "/plan/") ?? "/plan/"),
 	traCuu: withTrailingSlash(
-		import.meta.env.VITE_TRA_CUU_URL ?? devUrl(5175, "/tra-cuu/") ?? "/tra-cuu/",
+		import.meta.env.VITE_TRA_CUU_URL ?? devUrl(5175, "/lookup/") ?? "/lookup/",
 	),
 } as const;
 
@@ -67,9 +67,9 @@ export function withLang(url: string, lang: Lang | null = getStoredLang()): stri
 }
 
 export function lookupFoodUrl(slug: string): string {
-	return withLang(`${APP_URLS.traCuu}thuc-pham/${encodeURIComponent(slug)}`);
+	return withLang(`${APP_URLS.traCuu}foods/${encodeURIComponent(slug)}`);
 }
 
 export function lookupRecipeUrl(slug: string): string {
-	return withLang(`${APP_URLS.traCuu}mon-an/${encodeURIComponent(slug)}`);
+	return withLang(`${APP_URLS.traCuu}recipes/${encodeURIComponent(slug)}`);
 }
