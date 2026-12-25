@@ -25,7 +25,7 @@ export function RecipePage({ slug }: { slug: string }) {
 		const recipe = state.data;
 		const name = lang === "vi" ? recipe.nameVi : (recipe.nameEn ?? recipe.nameVi);
 		setPageMeta(
-			`${name} — ${formatNumber(recipe.perServing.kcal)} ${t.common.kcal} ${t.common.perServing} | CalCal`,
+			`${name} - ${formatNumber(recipe.perServing.kcal)} ${t.common.kcal} ${t.common.perServing} | CalCal`,
 			`${name}: ${formatNumber(recipe.perServing.protein)} g ${t.common.protein}, ${formatNumber(
 				recipe.perServing.carbs,
 			)} g ${t.common.carbs}, ${formatNumber(recipe.perServing.fat)} g ${t.common.fat} ${t.common.perServing}.`,
@@ -101,14 +101,14 @@ export function RecipePage({ slug }: { slug: string }) {
 			<div className="mt-8 grid gap-8 sm:grid-cols-2">
 				<section aria-labelledby="recipe-serving-heading">
 					<h2 id="recipe-serving-heading" className="text-xl">
-						{t.lookup.nutrition} — {t.common.perServing}
+						{t.lookup.nutrition} - {t.common.perServing}
 					</h2>
 					<NutritionTable rows={perServingRows} ariaLabel={`${name} ${t.common.perServing}`} />
 					<p className="mt-2 text-xs text-muted">{t.lookup.perServingNote}</p>
 				</section>
 				<section aria-labelledby="recipe-total-heading">
 					<h2 id="recipe-total-heading" className="text-xl">
-						{t.lookup.nutrition} — {t.lookup.totalRecipe}
+						{t.lookup.nutrition} - {t.lookup.totalRecipe}
 					</h2>
 					<NutritionTable rows={totalRows} ariaLabel={`${name} ${t.lookup.totalRecipe}`} />
 				</section>

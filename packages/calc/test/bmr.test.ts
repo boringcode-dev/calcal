@@ -65,7 +65,7 @@ describe("computeBmr", () => {
 		expect(result.mifflin).toBe(1780);
 	});
 
-	it("rejects body fat outside 0–100", () => {
+	it("rejects body fat outside 0-100", () => {
 		expect(() => computeBmr({ ...baseProfile, bodyFatPct: 101 })).toThrow(RangeError);
 		expect(() => computeBmr({ ...baseProfile, bodyFatPct: -1 })).toThrow(RangeError);
 	});

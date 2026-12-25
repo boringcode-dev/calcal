@@ -297,7 +297,7 @@ export function MealCard({
 					<ProgressBar
 						value={actual.kcal}
 						max={target.kcal}
-						label={`${t.planner.progress} — ${t.common.kcal}`}
+						label={`${t.planner.progress} - ${t.common.kcal}`}
 						valueLabel={`${formatNumber(actual.kcal)} / ${formatNumber(target.kcal)}`}
 						className="mt-4"
 					/>

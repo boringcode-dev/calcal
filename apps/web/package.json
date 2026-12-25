@@ -6,7 +6,7 @@
 	"scripts": {
 		"dev": "cf dev",
 		"build": "cf build",
-		"deploy": "cf deploy && cf workers triggers deploy --prebuilt",
+		"deploy": "cf deploy --force && cf workers triggers deploy --prebuilt",
 		"typecheck": "cf workers types && tsc --noEmit"
 	},
 	"dependencies": {

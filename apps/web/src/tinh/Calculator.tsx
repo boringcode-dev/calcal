@@ -25,7 +25,7 @@ function parseNumber(value: string): number | null {
 }
 
 function rangeMessage(t: Dict, min: number, max: number): string {
-	return `${t.common.outOfRange} (${min}–${max})`;
+	return `${t.common.outOfRange} (${min}-${max})`;
 }
 
 function toBodyForm(state: CalculatorState): BodyForm {

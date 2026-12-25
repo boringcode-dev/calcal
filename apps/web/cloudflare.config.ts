@@ -7,7 +7,9 @@ export default defineConfig(({ mode }) => {
 	const local = mode === "development" || mode === "test";
 	return {
 		worker: {
-			name: "calcal-calc",
+			name: "calcal",
+			// Explicit so version previews always get a reachable *.workers.dev URL.
+			previewUrls: true,
 			compatibilityDate: "2026-12-14",
 			entrypoint,
 			assets: {
@@ -26,7 +28,9 @@ export default defineConfig(({ mode }) => {
 			},
 			domains: ["calcal.boringcode.dev"],
 			env: {
-				APP_VERSION: bindings.text(process.env.GITHUB_SHA?.slice(0, 7) ?? "dev"),
+				APP_VERSION: bindings.text(
+					process.env.APP_VERSION ?? process.env.GITHUB_SHA?.slice(0, 7) ?? "dev",
+				),
 				DB: bindings.d1({
 					name: "calcal",
 					...(local ? { id: LOCAL_D1_ID } : {}),

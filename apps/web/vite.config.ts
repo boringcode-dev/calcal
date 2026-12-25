@@ -5,7 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-const appVersion = process.env.GITHUB_SHA?.slice(0, 7) || "dev";
+const appVersion = process.env.APP_VERSION ?? process.env.GITHUB_SHA?.slice(0, 7) ?? "dev";
 
 export default defineConfig({
 	base: "/",

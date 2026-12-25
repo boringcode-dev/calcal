@@ -14,7 +14,7 @@
 
 - Node `>=26.12`; pin `.node-version` to `26.12.1`; `"type": "module"` everywhere.
 - No `any`, no implicit `any`; `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`.
-- `cf` CLI only — never add or invoke wrangler.
+- `cf` CLI only - never add or invoke wrangler.
 - Fonts bundled through `@fontsource` (Barlow Condensed + Be Vietnam Pro); CSP `font-src 'self'`.
 - Vietnamese-first; every user-facing string exists in both `vi` and `en` dictionaries; vi is default; language persists in `localStorage`.
 - Metric units only (kg, cm, g).
@@ -46,7 +46,7 @@
 
 ---
 
-## Phase 0 — Scaffold
+## Phase 0 - Scaffold
 
 ### Task 1: Workspace root + config package
 
@@ -92,9 +92,9 @@
 
 ---
 
-## Phase 1 — Core (calc + API + data)
+## Phase 1 - Core (calc + API + data)
 
-### Task 3: calc — BMR (TDD)
+### Task 3: calc - BMR (TDD)
 
 **Files:** `packages/calc/src/types.ts`, `bmr.ts`, `test/bmr.test.ts`
 
@@ -112,7 +112,7 @@ computeBmr(p: Profile): { mifflin: number; harrisBenedict: number; katchMcArdle:
 - [ ] Failing tests: hand-computed male 30y/180cm/80kg → Mifflin 1780, HB 1853.632; female 25y/165cm/55kg → Mifflin 1320.25, HB 1421.572; Katch at 20% BF → 1752.4; body-fat present selects Katch as primary; null body fat selects Mifflin.
 - [ ] Implement; run tests to green.
 
-### Task 4: calc — energy, targets, macros, projection (TDD)
+### Task 4: calc - energy, targets, macros, projection (TDD)
 
 **Files:** `packages/calc/src/energy.ts`, `macros.ts`, `test/energy.test.ts`
 
@@ -128,7 +128,7 @@ projectWeight(i: { startKg: number; paceKgPerWeek: number; weeks: number; goal: 
 - [ ] Failing tests: TDEE factor math; 0.5 kg/wk cut = −550 kcal/day at 7700; macro totals reconcile at 4/4/9; fat floor applies when % of energy is below `0.5 g/kg`; carbs never negative on a 1200 kcal female cut; projection endpoints.
 - [ ] Implement; green.
 
-### Task 5: calc — plan algorithm (TDD)
+### Task 5: calc - plan algorithm (TDD)
 
 **Files:** `packages/calc/src/plan.ts`, `test/plan.test.ts`
 
@@ -146,7 +146,7 @@ suggestRecipes(i: { target: MacroTargets; recipes: Recipe[]; mealKind: MealKind;
 - [ ] Failing tests: ratios sum to 1 validated (throw `RangeError` otherwise); planMeal covers each selected group when candidates exist, quantities are 0.5 steps, pure oils (fat ≥ 90 g/100 g) never auto-suggested; exclusions respected; no candidate leaves group uncovered without throwing; similarFoods ranks by normalized macro distance and excludes self; suggestRecipes prefers matching `mealKind` and is deterministic.
 - [ ] Implement; green.
 
-### Task 6: API — types, meta constants
+### Task 6: API - types, meta constants
 
 **Files:** `packages/api/src/types.ts`, `meta.ts`, `test/meta.test.ts`
 
@@ -154,7 +154,7 @@ suggestRecipes(i: { target: MacroTargets; recipes: Recipe[]; mealKind: MealKind;
 - [ ] Write `META` constant: activity factors (5), formulas + citations, macro ranges per goal, Atwater/7700 constants, meal-plan limits/defaults, profile limits/defaults, source families.
 - [ ] Test that every formula has a non-empty citation + `https://` URL and every numeric range is ordered.
 
-### Task 7: API — D1 queries, router, errors, client (TDD)
+### Task 7: API - D1 queries, router, errors, client (TDD)
 
 **Files:** `packages/api/src/db.ts`, `router.ts`, `errors.ts`, `normalize.ts`, `client.ts`, `worker-entry.ts`, `cloudflare.config.ts`, `vitest.config.ts`, `test/*.test.ts`
 
@@ -185,7 +185,7 @@ createApiClient(baseUrl: string): { meta(); foods(q?); food(slug); recipes(q?); 
 
 ---
 
-## Phase 2 — Tra cứu
+## Phase 2 - Tra cứu
 
 ### Task 9: Tra cứu app
 
@@ -200,7 +200,7 @@ createApiClient(baseUrl: string): { meta(); foods(q?); food(slug); recipes(q?); 
 
 ---
 
-## Phase 3 — Tính
+## Phase 3 - Tính
 
 ### Task 10: Tính app
 
@@ -208,7 +208,7 @@ createApiClient(baseUrl: string): { meta(); foods(q?); food(slug); recipes(q?); 
 
 - [ ] 4-step flow (Cơ thể → Mục tiêu → Kết quả → Macro) with progress, Enter advance, inline validation focusing first invalid field.
 - [ ] Results: BMR methods, TDEE, energy rail with lose/maintain/gain targets, macro cards + Atwater reconciliation; body-fat switches BMR to Katch; references section with every formula citation and the 7,700 caveat + disclaimer.
-- [ ] Goal step: pace slider 0.25–1 kg/wk, duration, SVG projected weight path.
+- [ ] Goal step: pace slider 0.25-1 kg/wk, duration, SVG projected weight path.
 - [ ] Persist profile in `localStorage` (`calcal.tinh.profile`).
 - [ ] Primary CTA "Lên thực đơn" emits `${APP_URLS.an}?kcal=&protein=&carbs=&fat=&goal=&pace=`.
 - [ ] Formula outputs covered by tests (Task 3/4) and verified in-browser against the same reference case.
@@ -216,23 +216,23 @@ createApiClient(baseUrl: string): { meta(); foods(q?); food(slug); recipes(q?); 
 
 ---
 
-## Phase 4 — Ăn + handoff
+## Phase 4 - Ăn + handoff
 
 ### Task 11: Ăn app
 
 **Files:** `apps/an/src/**`
 
 - [ ] Targets: parse handoff params with validation (finite, positive, goal enum, pace range); invalid/absent → inline target form prefilled from meta defaults; `?food=slug` queued and applied to the first main meal.
-- [ ] Meal builder: 1–6 mains + 0–6 snacks, editable ratios with 100% validation, per-meal group switches, editable food select + 0.5-serving steppers, add/remove rows.
+- [ ] Meal builder: 1-6 mains + 0-6 snacks, editable ratios with 100% validation, per-meal group switches, editable food select + 0.5-serving steppers, add/remove rows.
 - [ ] Actions: similar-foods swap (3), copy meal to another, fill next meal with different foods, recipe suggestions ranked to the meal target with apply/remove + multiplier.
 - [ ] Progress: meal macro bars, day-total bar, group summary; sources panel listing every food/recipe source used.
 - [ ] Prefill flow auto-generates a plan on first load when valid targets are present; "Sửa mục tiêu" affordance.
 - [ ] Header sibling links in all three apps; `?food=` from Tra cứu works.
-- [ ] **Phase 4 gate:** full browser journey — search → calculate → plan → look up food → add to plan — VI and EN, desktop and mobile.
+- [ ] **Phase 4 gate:** full browser journey - search → calculate → plan → look up food → add to plan - VI and EN, desktop and mobile.
 
 ---
 
-## Phase 5 — Polish
+## Phase 5 - Polish
 
 ### Task 12: SEO, a11y, performance
 
@@ -261,6 +261,6 @@ Deployment is out of scope until the owner verifies locally; `cf deploy` is neve
 
 ## Self-Review Notes
 
-- Every §9 formula maps to Tasks 3–4; plan algorithm maps to Task 5; API table maps to Task 7; data rules map to Task 8; app screens map to Tasks 9–11; rollout gates map to phase gates. §5.2 growth path is explicitly post-v1 and not built.
+- Every §9 formula maps to Tasks 3-4; plan algorithm maps to Task 5; API table maps to Task 7; data rules map to Task 8; app screens map to Tasks 9-11; rollout gates map to phase gates. §5.2 growth path is explicitly post-v1 and not built.
 - The three schema extensions are the minimum needed for group coverage, per-serving math, and the per-row citation rule.
 - Review Focus items are pinned to tests in Tasks 5 (ratios, floor), 7 (search folding, 404), and 11 (handoff validation, unknown food slug).

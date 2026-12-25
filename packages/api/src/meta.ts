@@ -121,13 +121,13 @@ export const META: Meta = {
 		{
 			code: "NIN-2017",
 			family: "NIN",
-			label: "Bảng thành phần dinh dưỡng thực phẩm Việt Nam 2017 — Viện Dinh dưỡng",
+			label: "Bảng thành phần dinh dưỡng thực phẩm Việt Nam 2017 - Viện Dinh dưỡng",
 			url: "https://viendinhduong.vn/vi/cong-cu-va-tien-ich/gia-tri-dinh-duong-thuc-pham",
 		},
 		{
 			code: "USDA-SR-2018",
 			family: "USDA",
-			label: "USDA FoodData Central — SR Legacy 2018",
+			label: "USDA FoodData Central - SR Legacy 2018",
 			url: "https://fdc.nal.usda.gov/",
 		},
 	],

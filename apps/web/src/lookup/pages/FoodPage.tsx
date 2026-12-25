@@ -27,7 +27,7 @@ export function FoodPage({ slug }: { slug: string }) {
 		const food = state.data;
 		const name = lang === "vi" ? food.nameVi : (food.nameEn ?? food.nameVi);
 		setPageMeta(
-			`${name} — ${formatNumber(food.kcal)} ${t.common.kcal} ${t.common.per100g} | CalCal`,
+			`${name} - ${formatNumber(food.kcal)} ${t.common.kcal} ${t.common.per100g} | CalCal`,
 			`${name}: ${formatNumber(food.protein)} g ${t.common.protein}, ${formatNumber(
 				food.carbs,
 			)} g ${t.common.carbs}, ${formatNumber(food.fat)} g ${t.common.fat} ${t.common.per100g}. ${t.common.footerNote}`,
@@ -100,13 +100,13 @@ export function FoodPage({ slug }: { slug: string }) {
 			<div className="mt-8 grid gap-8 sm:grid-cols-2">
 				<section aria-labelledby="per100-heading">
 					<h2 id="per100-heading" className="text-xl">
-						{t.lookup.nutrition} — {t.common.per100g}
+						{t.lookup.nutrition} - {t.common.per100g}
 					</h2>
 					<NutritionTable rows={per100Rows} ariaLabel={`${name} ${t.common.per100g}`} />
 				</section>
 				<section aria-labelledby="serving-heading">
 					<h2 id="serving-heading" className="text-xl">
-						{t.lookup.nutrition} — {servingLabel}
+						{t.lookup.nutrition} - {servingLabel}
 					</h2>
 					<NutritionTable rows={perServingRows} ariaLabel={`${name} ${servingLabel}`} />
 					<p className="mt-2 text-xs text-muted">

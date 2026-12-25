@@ -1,0 +1,135 @@
+name: Preview branch (Cloudflare)
+
+on:
+  push:
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: preview-branch-cloudflare-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: ${{ github.ref_name }}
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Check for an open pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          number=$(gh pr list \
+            --head "$BRANCH" \
+            --state open \
+            --json number \
+            --jq '.[0].number // empty')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Skip branch preview when a PR preview owns it
+        if: steps.pr.outputs.number != ''
+        run: |
+          echo "Open PR #${{ steps.pr.outputs.number }} already deploys this branch's preview."
+
+      - name: Set up Node.js
+        if: steps.pr.outputs.number == ''
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.pr.outputs.number == ''
+        run: npm ci
+
+      - name: Type check
+        if: steps.pr.outputs.number == ''
+        run: npm run typecheck
+
+      - name: Run tests
+        if: steps.pr.outputs.number == ''
+        run: npm test
+
+      - name: Compute preview alias
+        if: steps.pr.outputs.number == ''
+        id: alias
+        run: |
+          alias=$(printf '%s' "$BRANCH" \
+            | tr '[:upper:]' '[:lower:]' \
+            | sed -E 's/[^a-z0-9-]+/-/g; s/^-+|-+$//g' \
+            | cut -c1-40)
+          if [ -z "$alias" ]; then
+            alias="branch-$(git rev-parse --short HEAD)"
+          fi
+          echo "value=$alias" >> "$GITHUB_OUTPUT"
+
+      - name: Select preview worker
+        if: steps.pr.outputs.number == ''
+        id: target
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          legacy_status=$(curl -s -o /dev/null -w "%{http_code}" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/calcal-calc" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+          if [ "$legacy_status" = "200" ]; then
+            echo "Targeting legacy worker calcal-calc for previews until the calcal rename deploys."
+            perl -0pi -e 's/name: "calcal"/name: "calcal-calc"/' apps/web/cloudflare.config.ts
+            worker="calcal-calc"
+          else
+            worker="calcal"
+          fi
+          subdomain=$(curl -s "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$worker/subdomain" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+          previews_enabled=$(printf '%s' "$subdomain" | jq -r '.result.previews_enabled // false')
+          echo "worker=$worker" >> "$GITHUB_OUTPUT"
+          echo "previews_enabled=$previews_enabled" >> "$GITHUB_OUTPUT"
+
+      - name: Upload preview version
+        if: steps.pr.outputs.number == ''
+        id: upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          export APP_VERSION="branch-$(git rev-parse --short HEAD)"
+          log="$RUNNER_TEMP/cf-upload.log"
+          (cd apps/web && npx cf workers versions create \
+            --preview-alias "${{ steps.alias.outputs.value }}" \
+            --message "Branch $BRANCH @ $(git rev-parse --short HEAD)") 2>&1 | tee "$log"
+          url=$(grep -oE '(Version Preview Alias URL: *|"versionPreviewAliasUrl": *")https://[^"[:space:]]+' "$log" | head -1 | sed -E 's/^.*(https:\/\/.*)$/\1/')
+          if [ -z "$url" ]; then
+            url=$(grep -oE 'https://[^"[:space:]]*workers\.dev[^"[:space:]]*' "$log" | head -1)
+          fi
+          if [ -z "$url" ]; then
+            if [ "${{ steps.target.outputs.previews_enabled }}" != "true" ]; then
+              echo "::notice::Worker ${{ steps.target.outputs.worker }} does not have Preview URLs enabled yet; skipping the preview URL until the next production deploy with previewUrls: true."
+              echo "url=" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::Could not find a preview URL in cf output."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Write preview summary
+        if: steps.pr.outputs.number == '' && steps.upload.outputs.url != ''
+        run: |
+          {
+            echo "### Cloudflare branch preview"
+            echo ""
+            echo "- **Branch:** \`$BRANCH\`"
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo "- **Preview:** ${{ steps.upload.outputs.url }}"
+            echo ""
+            echo "This is a Worker version preview. It shares the production D1 database, so it reads the same food and recipe data, and it does not replace the production custom domain."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -555,7 +555,7 @@ export function targetsToForm(targets: PlannerTargets): TargetsFormState {
 }
 
 function rangeMessage(t: Dict, min: number, max: number): string {
-	return `${t.common.outOfRange} (${min}–${max})`;
+	return `${t.common.outOfRange} (${min}-${max})`;
 }
 
 export function parseTargetsForm(

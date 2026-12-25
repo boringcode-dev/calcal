@@ -27,7 +27,7 @@ export function LangToggle() {
 					)}
 				>
 					{option.value.toUpperCase()}
-					<span className="sr-only"> — {t.common[option.labelKey]}</span>
+					<span className="sr-only"> - {t.common[option.labelKey]}</span>
 				</button>
 			))}
 		</div>

@@ -2,7 +2,7 @@ import type { Dict } from "./vi";
 
 export const en: Dict = {
 	brand: "CalCal",
-	tagline: "Evidence-based nutrition",
+	tagline: "Science-based nutrition",
 	nav: {
 		label: "Three apps",
 		tinh: "Calculate",
@@ -101,16 +101,16 @@ export const en: Dict = {
 		},
 		activityHints: {
 			sedentary: "Desk work, little or no exercise",
-			light: "Light exercise 1–3 days a week",
-			moderate: "Moderate exercise 3–5 days a week",
-			very: "Hard exercise 6–7 days a week",
+			light: "Light exercise 1-3 days a week",
+			moderate: "Moderate exercise 3-5 days a week",
+			very: "Hard exercise 6-7 days a week",
 			extra: "Physical job or two workouts a day",
 		},
 		activityExamples: {
 			sedentary: "Desk work, light walking through the day, cooking, light chores",
-			light: "Brisk walking 30 min, yoga, light training 1–3 days a week",
-			moderate: "Jogging 30 min, gym 3–5 days a week, cycling, swimming",
-			very: "Running, HIIT, heavy lifting, football 6–7 days a week",
+			light: "Brisk walking 30 min, yoga, light training 1-3 days a week",
+			moderate: "Jogging 30 min, gym 3-5 days a week, cycling, swimming",
+			very: "Running, HIIT, heavy lifting, football 6-7 days a week",
 			extra: "Heavy physical work (construction, farming) or two workouts a day",
 		},
 		examples: "Examples",
@@ -346,6 +346,6 @@ export const en: Dict = {
 		installDismiss: "Don't show again",
 		installConfirm: "Install app",
 		installScreenshotAlt: "CalCal as an installed app",
-		updateAria: "A new version is available — tap to refresh",
+		updateAria: "A new version is available - tap to refresh",
 	},
 };
