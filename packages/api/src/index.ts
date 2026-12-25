@@ -29,10 +29,11 @@ export type {
 	Food,
 	FoodCategory,
 	FoodGroup,
-	Goal,
+	MacroProfile,
 	MealKind,
 	Nutrition,
 	Recipe,
 	RecipeIngredient,
 	Sex,
+	WeightGoal,
 } from "./types";

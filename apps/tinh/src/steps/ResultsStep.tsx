@@ -1,4 +1,6 @@
 import type { FormEvent } from "react";
+import { WEIGHT_GOALS } from "@calcal/calc";
+import type { ActivityLevel } from "@calcal/calc";
 import type { Meta } from "@calcal/api";
 import { useLang } from "@calcal/i18n";
 import { Button, EnergyRail, formatNumber, Stat } from "@calcal/ui";
@@ -7,11 +9,13 @@ import type { CalcResults } from "../lib/calc";
 
 export function ResultsStep({
 	results,
+	activityLevel,
 	meta,
 	onBack,
 	onContinue,
 }: {
 	results: CalcResults;
+	activityLevel: ActivityLevel;
 	meta: Meta;
 	onBack: () => void;
 	onContinue: () => void;
@@ -63,9 +67,12 @@ export function ResultsStep({
 					label={t.calc.tdee}
 					value={formatNumber(results.tdeeKcal)}
 					unit={t.common.kcal}
-					note={`× ${results.activityFactor}`}
+					note={`× ${results.activityFactor} · +${formatNumber(Math.round(results.tdeeKcal - results.bmr.primary))} ${t.calc.burnPerDay}`}
 				/>
 			</div>
+			<p className="mt-3 text-xs text-muted">
+				{t.calc.activityLevels[activityLevel]}: {t.calc.activityExamples[activityLevel]}
+			</p>
 
 			<section className="mt-8" aria-labelledby="bmr-methods-heading">
 				<h3 id="bmr-methods-heading" className="text-xl">
@@ -102,9 +109,9 @@ export function ResultsStep({
 					tdee={results.tdeeKcal}
 					targets={results.targets}
 					labels={{
-						lose: t.calc.lose,
-						maintain: t.calc.maintain,
-						gain: t.calc.gain,
+						lose: t.calc.weightLabels.lose,
+						maintain: t.calc.weightLabels.maintain,
+						gain: t.calc.weightLabels.gain,
 						tdee: t.calc.tdee,
 					}}
 					unit={t.common.kcal}
@@ -112,19 +119,13 @@ export function ResultsStep({
 				/>
 				<table className="mt-4 w-full border-collapse text-sm">
 					<tbody>
-						{(
-							[
-								["lose", results.targets.lose],
-								["maintain", results.targets.maintain],
-								["gain", results.targets.gain],
-							] as const
-						).map(([goal, value]) => (
+						{WEIGHT_GOALS.map((goal) => (
 							<tr key={goal} className="border-b border-line">
 								<th scope="row" className="py-2 pr-3 text-left font-normal text-muted">
-									{goal === "lose" ? t.calc.lose : goal === "gain" ? t.calc.gain : t.calc.maintain}
+									{t.calc.weightLabels[goal]}
 								</th>
 								<td className="tnum py-2 text-right font-medium">
-									{formatNumber(value)}{" "}
+									{formatNumber(results.targets[goal])}{" "}
 									<span className="text-xs text-muted">
 										{t.common.kcal} {t.calc.perDay}
 									</span>
@@ -146,7 +147,7 @@ export function ResultsStep({
 				<Button type="submit">{t.calc.continue}</Button>
 			</div>
 
-			<References meta={meta} />
+			<References meta={meta} bmr={results.bmr.primary} />
 		</form>
 	);
 }

@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+	allocateFoodsToMeals,
 	fillNextMeal,
 	mealNutrition,
 	planMeal,
 	scaleNutrition,
+	servingStepForGroup,
 	similarFoods,
 	splitBudget,
+	suggestRecipeMultiplier,
 	suggestRecipes,
 } from "../src/plan";
 import type { Food, MacroTargets, Recipe } from "../src/types";
@@ -142,11 +145,13 @@ describe("planMeal", () => {
 		}
 	});
 
-	it("uses 0.5 serving steps and keeps servings positive", () => {
+	it("uses 0.5 steps for non-fat foods and 0.1 steps for fat foods", () => {
 		const rows = planMeal({ target: mealTarget, groups: [...groups], foods });
 		for (const row of rows) {
-			expect(row.servings).toBeGreaterThanOrEqual(0.5);
-			expect((row.servings * 2) % 1).toBeCloseTo(0, 9);
+			const item = foods.find((entry) => entry.slug === row.foodSlug);
+			const step = item?.group === "fat" ? 0.1 : 0.5;
+			expect(row.servings).toBeGreaterThanOrEqual(step);
+			expect(Math.abs(row.servings / step - Math.round(row.servings / step))).toBeLessThan(1e-9);
 		}
 	});
 
@@ -205,6 +210,86 @@ describe("planMeal", () => {
 	it("picks the most nutrient-dense food per calorie for a group", () => {
 		const rows = planMeal({ target: mealTarget, groups: ["protein"], foods });
 		expect(rows[0]?.foodSlug).toBe(chicken.slug);
+	});
+});
+
+describe("planMeal randomize", () => {
+	it("varies candidate selection when randomize is true", () => {
+		const spy = vi.spyOn(Math, "random").mockReturnValue(0.99);
+		try {
+			const deterministic = planMeal({
+				target: mealTarget,
+				groups: ["protein"],
+				foods,
+			});
+			const randomized = planMeal({
+				target: mealTarget,
+				groups: ["protein"],
+				foods,
+				randomize: true,
+			});
+			expect(deterministic[0]?.foodSlug).toBe(chicken.slug);
+			expect(randomized[0]?.foodSlug).toBe(beef.slug);
+		} finally {
+			spy.mockRestore();
+		}
+	});
+});
+
+describe("servingStepForGroup", () => {
+	it("uses 0.1 steps for fat and 0.5 for other groups", () => {
+		expect(servingStepForGroup("fat")).toBe(0.1);
+		expect(servingStepForGroup("protein")).toBe(0.5);
+		expect(servingStepForGroup("carb")).toBe(0.5);
+		expect(servingStepForGroup("vegetable")).toBe(0.5);
+	});
+});
+
+describe("allocateFoodsToMeals", () => {
+	const mealTargets = [mealTarget, mealTarget, mealTarget, mealTarget];
+
+	it("assigns every selected food across the meals", () => {
+		const selected = [beef, chicken, rice, peanut, spinach];
+		const meals = allocateFoodsToMeals({ mealTargets, foods: selected });
+		expect(meals).toHaveLength(4);
+		for (const rows of meals) {
+			expect(rows.length).toBeGreaterThan(0);
+		}
+		const used = new Set(meals.flat().map((row) => row.foodSlug));
+		for (const item of selected) {
+			expect(used.has(item.slug)).toBe(true);
+		}
+	});
+
+	it("uses 0.1-step servings for fat foods", () => {
+		const meals = allocateFoodsToMeals({ mealTargets, foods: [chicken, rice, peanut] });
+		const fatRows = meals.flat().filter((row) => row.foodSlug === peanut.slug);
+		expect(fatRows.length).toBeGreaterThan(0);
+		for (const row of fatRows) {
+			expect(row.servings).toBeGreaterThanOrEqual(0.1);
+			expect(Math.abs(row.servings * 10 - Math.round(row.servings * 10))).toBeLessThan(1e-9);
+		}
+	});
+
+	it("does not duplicate a food within one meal", () => {
+		const meals = allocateFoodsToMeals({
+			mealTargets: [mealTarget, mealTarget],
+			foods: [beef, chicken, rice],
+		});
+		for (const rows of meals) {
+			const slugs = rows.map((row) => row.foodSlug);
+			expect(new Set(slugs).size).toBe(slugs.length);
+		}
+	});
+
+	it("is deterministic", () => {
+		const first = allocateFoodsToMeals({ mealTargets, foods: [beef, rice, peanut] });
+		const second = allocateFoodsToMeals({ mealTargets, foods: [beef, rice, peanut] });
+		expect(second).toEqual(first);
+	});
+
+	it("returns no meals for an empty target list", () => {
+		expect(allocateFoodsToMeals({ mealTargets: [], foods })).toEqual([]);
 	});
 });
 
@@ -321,6 +406,16 @@ describe("suggestRecipes", () => {
 			limit: 2,
 		});
 		expect(results).toHaveLength(2);
+	});
+
+	it("suggests the closest serving multiplier", () => {
+		const half = recipe("half", "main", {
+			kcal: mealTarget.kcal / 2,
+			protein: mealTarget.protein / 2,
+			carbs: mealTarget.carbs / 2,
+			fat: mealTarget.fat / 2,
+		});
+		expect(suggestRecipeMultiplier(half, mealTarget)).toBe(2);
 	});
 });
 

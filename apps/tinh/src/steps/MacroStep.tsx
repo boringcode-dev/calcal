@@ -20,6 +20,7 @@ export function MacroStep({
 }) {
 	const { t } = useLang();
 	const { macros } = results;
+	const macroProfile = results.macroProfile;
 	const proteinKcal = macros.protein * meta.energy.proteinKcalPerG;
 	const carbsKcal = macros.carbs * meta.energy.carbsKcalPerG;
 	const fatKcal = macros.fat * meta.energy.fatKcalPerG;
@@ -27,15 +28,17 @@ export function MacroStep({
 	const fatShare = macros.kcal > 0 ? (fatKcal / macros.kcal) * 100 : 0;
 	const carbsShare = macros.kcal > 0 ? (carbsKcal / macros.kcal) * 100 : 0;
 	const fatTargetG =
-		(macros.kcal * meta.macroRanges.fatEnergyPct[state.goal]) / 100 / meta.energy.fatKcalPerG;
+		(macros.kcal * meta.macroRanges.fatEnergyPct[macroProfile]) / 100 / meta.energy.fatKcalPerG;
 	const fatFloorApplied = macros.fat > fatTargetG + 1e-6;
+	const proteinTargetGPerKg = meta.macroRanges.proteinGPerKg[macroProfile];
+	const fatTargetPct = meta.macroRanges.fatEnergyPct[macroProfile];
 
 	const handoff = planHandoffUrl({
 		kcal: macros.kcal,
 		protein: macros.protein,
 		carbs: macros.carbs,
 		fat: macros.fat,
-		goal: state.goal,
+		goal: state.weightGoal,
 		pace: state.paceKgPerWeek,
 	});
 
@@ -48,6 +51,14 @@ export function MacroStep({
 				</span>
 			</h3>
 			<p className="max-w-prose text-sm text-muted">{t.calc.macrosHint}</p>
+			<p className="mt-2 max-w-xl text-sm">
+				<span className="font-medium">{t.calc.goalLabels[macroProfile]}:</span>{" "}
+				{t.calc.goalHints[macroProfile]}{" "}
+				<span className="tnum text-muted">
+					({formatNumber(proteinTargetGPerKg)} {t.calc.gramsPerKg} {t.common.protein} ·{" "}
+					{formatNumber(fatTargetPct)}% {t.common.fat} · {t.calc.carbsRemainder})
+				</span>
+			</p>
 
 			<MacroBar
 				proteinKcal={proteinKcal}
@@ -113,7 +124,7 @@ export function MacroStep({
 			</div>
 			<p className="mt-3 text-xs text-muted">{t.common.estimate}</p>
 
-			<References meta={meta} />
+			<References meta={meta} bmr={results.bmr.primary} />
 		</div>
 	);
 }

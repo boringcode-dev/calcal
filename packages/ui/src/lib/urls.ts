@@ -1,4 +1,4 @@
-import type { Goal } from "@calcal/calc";
+import type { WeightGoal } from "@calcal/calc";
 import { getStoredLang } from "@calcal/i18n";
 import type { Lang } from "@calcal/i18n";
 
@@ -26,7 +26,7 @@ export interface PlanHandoff {
 	protein: number;
 	carbs: number;
 	fat: number;
-	goal: Goal;
+	goal: WeightGoal;
 	pace: number;
 }
 

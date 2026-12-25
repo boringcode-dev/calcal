@@ -14,8 +14,8 @@ const profile: Profile = {
 };
 
 const math: MacroMath = {
-	proteinGPerKg: { lose: 2.2, maintain: 1.8, gain: 1.6 },
-	fatEnergyPct: { lose: 30, maintain: 30, gain: 25 },
+	proteinGPerKg: { lose: 2.2, recomp: 2.2, maintain: 1.8, muscle: 2.0, gain: 1.6 },
+	fatEnergyPct: { lose: 30, recomp: 25, maintain: 30, muscle: 25, gain: 25 },
 	fatFloorGPerKg: 0.5,
 	atwater: { protein: 4, carbs: 4, fat: 9 },
 };
@@ -48,5 +48,26 @@ describe("calculator journey", () => {
 		const bmr = computeBmr(withFat);
 		expect(bmr.primary).toBeCloseTo(1752.4, 5);
 		expect(bmr.primaryMethod).toBe("katch-mcardle");
+	});
+
+	it("gives recomp a different macro split from maintenance at the same calories", () => {
+		const bmr = computeBmr(profile);
+		const tdeeKcal = tdee(bmr.primary, 1.55);
+		const recomp = computeMacros({
+			kcal: tdeeKcal,
+			weightKg: profile.weightKg,
+			goal: "recomp",
+			...math,
+		});
+		const maintain = computeMacros({
+			kcal: tdeeKcal,
+			weightKg: profile.weightKg,
+			goal: "maintain",
+			...math,
+		});
+		expect(recomp.protein).toBeCloseTo(176, 5);
+		expect(maintain.protein).toBeCloseTo(144, 5);
+		expect(recomp.fat).toBeCloseTo((tdeeKcal * 0.25) / 9, 3);
+		expect(recomp.carbs).toBeGreaterThan(maintain.carbs);
 	});
 });

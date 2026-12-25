@@ -1,15 +1,15 @@
-import type { Goal, MacroMath, MacroTargets } from "./types";
+import type { MacroMath, MacroProfile, MacroTargets } from "./types";
 
 export interface MacroInput extends MacroMath {
 	kcal: number;
 	weightKg: number;
-	goal: Goal;
+	goal: MacroProfile;
 }
 
 export interface MinimumFeasibleInput {
 	weightKg: number;
-	goal: Goal;
-	proteinGPerKg: Record<Goal, number>;
+	goal: MacroProfile;
+	proteinGPerKg: Record<MacroProfile, number>;
 	fatFloorGPerKg: number;
 	atwater: { protein: number; carbs: number; fat: number };
 }

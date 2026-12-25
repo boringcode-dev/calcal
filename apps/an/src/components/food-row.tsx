@@ -1,5 +1,6 @@
 import { useLang } from "@calcal/i18n";
 import type { Food, FoodGroup, PlanRow } from "@calcal/calc";
+import { servingStepForGroup } from "@calcal/calc";
 import { Button, formatNumber, lookupFoodUrl } from "@calcal/ui";
 import { clampServings } from "../lib/plan";
 
@@ -28,6 +29,7 @@ export function FoodRow({
 }) {
 	const { t, lang } = useLang();
 	const food = foodsBySlug.get(row.foodSlug);
+	const servingStep = food ? servingStepForGroup(food.group) : 0.5;
 	const selectId = `row-${mealId}-${rowIndex}`;
 	const groupLabels: Record<FoodGroup, string> = {
 		protein: t.planner.groupProtein,
@@ -94,7 +96,7 @@ export function FoodRow({
 						size="icon"
 						variant="secondary"
 						aria-label={`${t.planner.servings} −`}
-						onClick={() => onServingsChange(clampServings(row.servings - 0.5))}
+						onClick={() => onServingsChange(clampServings(row.servings - servingStep, food?.group))}
 					>
 						−
 					</Button>
@@ -104,7 +106,7 @@ export function FoodRow({
 						size="icon"
 						variant="secondary"
 						aria-label={`${t.planner.servings} +`}
-						onClick={() => onServingsChange(clampServings(row.servings + 0.5))}
+						onClick={() => onServingsChange(clampServings(row.servings + servingStep, food?.group))}
 					>
 						+
 					</Button>

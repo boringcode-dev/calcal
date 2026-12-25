@@ -1,7 +1,9 @@
+import { tdee } from "@calcal/calc";
 import type { Meta } from "@calcal/api";
 import { useLang } from "@calcal/i18n";
+import { formatNumber } from "@calcal/ui";
 
-export function References({ meta }: { meta: Meta }) {
+export function References({ meta, bmr }: { meta: Meta; bmr?: number }) {
 	const { t } = useLang();
 	return (
 		<details className="mt-10 border-t border-line pt-4">
@@ -36,6 +38,11 @@ export function References({ meta }: { meta: Meta }) {
 						<th scope="col" className="py-2 text-right font-semibold">
 							{t.calc.factor}
 						</th>
+						{bmr !== undefined ? (
+							<th scope="col" className="py-2 pl-4 text-right font-semibold">
+								{t.calc.burnPerDay}
+							</th>
+						) : null}
 					</tr>
 				</thead>
 				<tbody>
@@ -44,12 +51,23 @@ export function References({ meta }: { meta: Meta }) {
 							<td className="py-2 pr-3">
 								{t.calc.activityLevels[entry.id]}
 								<span className="block text-xs text-muted">{t.calc.activityHints[entry.id]}</span>
+								<span className="block text-xs text-muted">
+									{t.calc.examples}: {t.calc.activityExamples[entry.id]}
+								</span>
 							</td>
 							<td className="tnum py-2 text-right">{entry.factor}</td>
+							{bmr !== undefined ? (
+								<td className="tnum py-2 pl-4 text-right">
+									≈ {formatNumber(Math.round(tdee(bmr, entry.factor)))}
+								</td>
+							) : null}
 						</tr>
 					))}
 				</tbody>
 			</table>
+			{bmr !== undefined ? (
+				<p className="mt-2 text-xs text-muted">{t.calc.burnEstimateNote}</p>
+			) : null}
 
 			<h3 className="mt-6 text-xl">{t.calc.energyBalance}</h3>
 			<p className="m-0 text-sm text-muted">{t.calc.energyBalanceCaveat}</p>

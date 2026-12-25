@@ -22,6 +22,8 @@ export { Switch } from "./components/switch";
 export { Tabs } from "./components/tabs";
 export type { TabItem } from "./components/tabs";
 export { ConfirmDialog } from "./components/confirm-dialog";
+export { Dialog } from "./components/dialog";
+export type { DialogProps } from "./components/dialog";
 export { Segmented } from "./components/segmented";
 export type { SegmentedOption } from "./components/segmented";
 

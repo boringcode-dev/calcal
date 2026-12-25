@@ -58,10 +58,17 @@ export const META: Meta = {
 				"Institute of Medicine. Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids. National Academies Press, 2005.",
 			url: "https://doi.org/10.17226/10490",
 		},
+		{
+			id: "recomp",
+			name: "Body recomposition",
+			citation:
+				"Barakat C, Pearson J, Escalante G, Campbell B, De Souza EO. Body Recomposition: Can Trained Individuals Build Muscle and Lose Fat at the Same Time? Strength Cond J. 2020;42(5):7-21.",
+			url: "https://doi.org/10.1519/SSC.0000000000000584",
+		},
 	],
 	macroRanges: {
-		proteinGPerKg: { lose: 2.2, maintain: 1.8, gain: 1.6 },
-		fatEnergyPct: { lose: 30, maintain: 30, gain: 25 },
+		proteinGPerKg: { lose: 2.2, recomp: 2.2, maintain: 1.8, muscle: 2.0, gain: 1.6 },
+		fatEnergyPct: { lose: 30, recomp: 25, maintain: 30, muscle: 25, gain: 25 },
 		fatFloorGPerKg: 0.5,
 		fatPctMin: 20,
 		fatPctMax: 35,

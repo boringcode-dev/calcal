@@ -1,21 +1,39 @@
 import {
+	allocateFoodsToMeals,
 	computeBmr,
 	computeMacros,
 	mealNutrition,
 	planMeal,
+	resolveMacroProfile,
+	SERVING_STEP,
 	scaleNutrition,
+	servingStepForGroup,
+	suggestRecipeMultiplier,
 	targetKcal,
 	tdee,
+	WEIGHT_GOALS,
 } from "@calcal/calc";
-import type { Food, FoodGroup, Goal, MacroTargets, Nutrition, PlanRow, Recipe } from "@calcal/calc";
+import type {
+	Food,
+	FoodGroup,
+	MacroTargets,
+	Nutrition,
+	PlanRow,
+	Recipe,
+	WeightGoal,
+} from "@calcal/calc";
 import type { Meta } from "@calcal/api";
 import type { Dict } from "@calcal/i18n";
 
 export const ALL_GROUPS: readonly FoodGroup[] = ["protein", "carb", "fat", "vegetable"];
-const GOALS: readonly Goal[] = ["lose", "maintain", "gain"];
+export const GOAL_LABEL_KEYS: Record<WeightGoal, "goalLose" | "goalMaintain" | "goalGain"> = {
+	lose: "goalLose",
+	maintain: "goalMaintain",
+	gain: "goalGain",
+};
 const RATIO_TOLERANCE = 0.01;
-const SERVING_STEP = 0.5;
 const MAX_SERVINGS = 12;
+const MULTIPLIER_STEP = 0.5;
 const MULTIPLIER_MIN = 0.5;
 const MULTIPLIER_MAX = 5;
 
@@ -24,7 +42,7 @@ export interface PlannerTargets {
 	protein: number;
 	carbs: number;
 	fat: number;
-	goal: Goal;
+	goal: WeightGoal;
 	pace: number;
 }
 
@@ -54,7 +72,7 @@ export interface TargetsFormState {
 	protein: string;
 	carbs: string;
 	fat: string;
-	goal: Goal;
+	goal: WeightGoal;
 	pace: number;
 }
 
@@ -119,7 +137,7 @@ export function defaultTargets(meta: Meta): PlannerTargets {
 	const macros = computeMacros({
 		kcal,
 		weightKg: d.weightKg,
-		goal: d.goal,
+		goal: resolveMacroProfile(d.goal, null),
 		proteinGPerKg: meta.macroRanges.proteinGPerKg,
 		fatEnergyPct: meta.macroRanges.fatEnergyPct,
 		fatFloorGPerKg: meta.macroRanges.fatFloorGPerKg,
@@ -162,10 +180,19 @@ function validHandoffTargets(kcal: number, protein: number, carbs: number, fat: 
 	);
 }
 
-function normalizeGoal(value: unknown, meta: Meta): Goal {
-	return typeof value === "string" && GOALS.includes(value as Goal)
-		? (value as Goal)
-		: meta.defaults.goal;
+function normalizeGoal(value: unknown, meta: Meta): WeightGoal {
+	if (typeof value === "string") {
+		if (value === "recomp") {
+			return "maintain";
+		}
+		if (value === "muscle") {
+			return "gain";
+		}
+		if (WEIGHT_GOALS.includes(value as WeightGoal)) {
+			return value as WeightGoal;
+		}
+	}
+	return meta.defaults.goal;
 }
 
 function normalizePace(value: number | null, meta: Meta): number {
@@ -246,11 +273,12 @@ function createMeal(
 	ratioPercent: number,
 	foods: Food[],
 	excludeSlugs: string[] = [],
+	randomize = false,
 ): MealState {
 	const kind: MealState["kind"] = index < mainCount ? "main" : "snack";
 	const groups = [...ALL_GROUPS];
 	const target = scaleTargets(targets, ratioPercent);
-	const rows = planMeal({ target, groups, foods, excludeSlugs });
+	const rows = planMeal({ target, groups, foods, excludeSlugs, randomize });
 	return {
 		id: crypto.randomUUID(),
 		kind,
@@ -347,13 +375,72 @@ export function regenerateMeals(state: PlannerState, foods: Food[]): PlannerStat
 	const ratios = equalRatios(state.meals.length);
 	const used = new Set<string>();
 	const meals = ratios.map((ratio, index) => {
-		const meal = createMeal(index, state.mainCount, state.targets, ratio, foods, [...used]);
+		const meal = createMeal(index, state.mainCount, state.targets, ratio, foods, [...used], true);
 		for (const row of meal.rows) {
 			used.add(row.foodSlug);
 		}
 		return meal;
 	});
 	return { ...state, ratios, meals };
+}
+
+export function applyFoodSelection(state: PlannerState, selectedFoods: Food[]): PlannerState {
+	if (selectedFoods.length === 0) {
+		return state;
+	}
+	const mealTargets = state.ratios.map((ratio) => scaleTargets(state.targets, ratio));
+	const allocations = allocateFoodsToMeals({ mealTargets, foods: selectedFoods });
+	return {
+		...state,
+		meals: state.meals.map((meal, index) => ({
+			...meal,
+			groups: [...ALL_GROUPS],
+			rows: allocations[index] ?? [],
+			recipe: null,
+		})),
+	};
+}
+
+export function applyRecipeSelection(state: PlannerState, selectedRecipes: Recipe[]): PlannerState {
+	if (selectedRecipes.length === 0) {
+		return state;
+	}
+	const usedCounts = new Map<string, number>();
+	const order = new Map(selectedRecipes.map((recipe, index) => [recipe.slug, index]));
+	return {
+		...state,
+		meals: state.meals.map((meal, index) => {
+			const compatible = selectedRecipes.filter((recipe) =>
+				meal.kind === "snack" ? recipe.mealKind === "snack" : recipe.mealKind !== "snack",
+			);
+			const pool = compatible.length > 0 ? compatible : selectedRecipes;
+			let best: Recipe | undefined;
+			for (const candidate of pool) {
+				const candidateCount = usedCounts.get(candidate.slug) ?? 0;
+				const bestCount = best ? (usedCounts.get(best.slug) ?? 0) : Number.POSITIVE_INFINITY;
+				const candidateOrder = order.get(candidate.slug) ?? 0;
+				const bestOrder = best ? (order.get(best.slug) ?? 0) : Number.POSITIVE_INFINITY;
+				if (
+					!best ||
+					candidateCount < bestCount ||
+					(candidateCount === bestCount && candidateOrder < bestOrder)
+				) {
+					best = candidate;
+				}
+			}
+			if (!best) {
+				return { ...meal, groups: [...ALL_GROUPS], rows: [], recipe: null };
+			}
+			usedCounts.set(best.slug, (usedCounts.get(best.slug) ?? 0) + 1);
+			const target = scaleTargets(state.targets, state.ratios[index] ?? 0);
+			return {
+				...meal,
+				groups: [...ALL_GROUPS],
+				rows: [],
+				recipe: { slug: best.slug, multiplier: suggestRecipeMultiplier(best, target) },
+			};
+		}),
+	};
 }
 
 export function updateMeal(
@@ -372,14 +459,19 @@ export function mealTarget(state: PlannerState, index: number): MacroTargets {
 }
 
 export function mealNutritionFor(meal: MealState, foods: Food[], recipes: Recipe[]): Nutrition {
+	const total = mealNutrition(meal.rows, foods);
 	if (meal.recipe) {
 		const reference = meal.recipe;
 		const recipe = recipes.find((candidate) => candidate.slug === reference.slug);
 		if (recipe) {
-			return scaleNutrition(recipe.perServing, reference.multiplier);
+			const part = scaleNutrition(recipe.perServing, reference.multiplier);
+			total.kcal += part.kcal;
+			total.protein += part.protein;
+			total.carbs += part.carbs;
+			total.fat += part.fat;
 		}
 	}
-	return mealNutrition(meal.rows, foods);
+	return total;
 }
 
 export function dayNutrition(meals: MealState[], foods: Food[], recipes: Recipe[]): Nutrition {
@@ -428,13 +520,15 @@ export function usedFoodSlugs(meals: MealState[]): string[] {
 	return [...slugs];
 }
 
-export function clampServings(value: number): number {
-	const stepped = Math.round(value / SERVING_STEP) * SERVING_STEP;
-	return Math.min(MAX_SERVINGS, Math.max(SERVING_STEP, stepped));
+export function clampServings(value: number, group?: FoodGroup): number {
+	const step = group ? servingStepForGroup(group) : SERVING_STEP;
+	const stepped = Math.round(value / step) * step;
+	const clamped = Math.min(MAX_SERVINGS, Math.max(step, stepped));
+	return Math.round(clamped * 10) / 10;
 }
 
 export function clampMultiplier(value: number): number {
-	const stepped = Math.round(value / SERVING_STEP) * SERVING_STEP;
+	const stepped = Math.round(value / MULTIPLIER_STEP) * MULTIPLIER_STEP;
 	return Math.min(MULTIPLIER_MAX, Math.max(MULTIPLIER_MIN, stepped));
 }
 

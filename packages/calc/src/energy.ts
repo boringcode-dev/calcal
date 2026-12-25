@@ -1,4 +1,4 @@
-import type { Goal } from "./types";
+import type { WeightGoal } from "./types";
 
 export function tdee(bmr: number, activityFactor: number): number {
 	if (!Number.isFinite(bmr) || !Number.isFinite(activityFactor) || activityFactor <= 0) {
@@ -7,9 +7,19 @@ export function tdee(bmr: number, activityFactor: number): number {
 	return bmr * activityFactor;
 }
 
+export function goalDirection(goal: WeightGoal): -1 | 0 | 1 {
+	if (goal === "lose") {
+		return -1;
+	}
+	if (goal === "gain") {
+		return 1;
+	}
+	return 0;
+}
+
 export function targetKcal(
 	tdeeKcal: number,
-	goal: Goal,
+	goal: WeightGoal,
 	paceKgPerWeek: number,
 	kcalPerKgFat: number,
 ): number {
@@ -20,20 +30,14 @@ export function targetKcal(
 		throw new RangeError("kcalPerKgFat must be positive");
 	}
 	const dailyDelta = (paceKgPerWeek * kcalPerKgFat) / 7;
-	if (goal === "lose") {
-		return tdeeKcal - dailyDelta;
-	}
-	if (goal === "gain") {
-		return tdeeKcal + dailyDelta;
-	}
-	return tdeeKcal;
+	return tdeeKcal + goalDirection(goal) * dailyDelta;
 }
 
 export interface WeightProjectionInput {
 	startKg: number;
 	paceKgPerWeek: number;
 	weeks: number;
-	goal: Goal;
+	goal: WeightGoal;
 }
 
 export interface WeightPoint {
@@ -48,7 +52,7 @@ export function projectWeight(input: WeightProjectionInput): WeightPoint[] {
 	if (!Number.isFinite(input.weeks) || input.weeks < 0 || !Number.isInteger(input.weeks)) {
 		throw new RangeError("weeks must be a non-negative integer");
 	}
-	const direction = input.goal === "lose" ? -1 : input.goal === "gain" ? 1 : 0;
+	const direction = goalDirection(input.goal);
 	return Array.from({ length: input.weeks + 1 }, (_, week) => ({
 		week,
 		kg: input.startKg + direction * input.paceKgPerWeek * week,
