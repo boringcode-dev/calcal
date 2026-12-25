@@ -46,6 +46,7 @@ jobs:
           echo "value=$alias" >> "$GITHUB_OUTPUT"
 
       - name: Select preview worker
+        id: target
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -55,7 +56,14 @@ jobs:
           if [ "$legacy_status" = "200" ]; then
             echo "Targeting legacy worker calcal-calc for previews until the calcal rename deploys."
             perl -0pi -e 's/name: "calcal"/name: "calcal-calc"/' apps/web/cloudflare.config.ts
+            worker="calcal-calc"
+          else
+            worker="calcal"
           fi
+          subdomain=$(curl -s "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$worker/subdomain" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+          previews_enabled=$(printf '%s' "$subdomain" | jq -r '.result.previews_enabled // false')
+          echo "worker=$worker" >> "$GITHUB_OUTPUT"
+          echo "previews_enabled=$previews_enabled" >> "$GITHUB_OUTPUT"
 
       - name: Upload preview version
         id: upload
@@ -73,12 +81,18 @@ jobs:
             url=$(grep -oE 'https://[^"[:space:]]*workers\.dev[^"[:space:]]*' "$log" | head -1)
           fi
           if [ -z "$url" ]; then
+            if [ "${{ steps.target.outputs.previews_enabled }}" != "true" ]; then
+              echo "::notice::Worker ${{ steps.target.outputs.worker }} does not have Preview URLs enabled yet; skipping the preview URL until the next production deploy with previewUrls: true."
+              echo "url=" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             echo "::error::Could not find a preview URL in cf output."
             exit 1
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Comment preview URL on PR
+        if: steps.upload.outputs.url != ''
         uses: actions/github-script@v8
         with:
           script: |
