@@ -75,6 +75,20 @@ jobs:
           fi
           npx cf d1 migrations apply "$db_id" --dir ../../migrations
 
+      - name: Release legacy custom domain binding
+        if: steps.cloudflare.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          domains=$(curl -fsS "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+          echo "$domains" | jq -r '.result[] | select(.hostname == "calcal.boringcode.dev" and .service == "calcal-calc") | .id' | while read -r domain_id; do
+            if [ -n "$domain_id" ]; then
+              curl -fsS -X DELETE "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains/$domain_id" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" >/dev/null
+            fi
+          done
+
       - name: Deploy Worker
         if: steps.cloudflare.outputs.configured == 'true'
         env:
@@ -98,5 +112,6 @@ jobs:
               fi
             done
           fi
+          npx cf workers delete calcal-calc --force || true
           npx cf workers delete calcal-plan --force || true
           npx cf workers delete calcal-lookup --force || true

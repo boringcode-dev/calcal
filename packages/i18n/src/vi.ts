@@ -1,6 +1,6 @@
 export const vi = {
 	brand: "CalCal",
-	tagline: "Dinh dưỡng có căn cứ",
+	tagline: "Dinh dưỡng khoa học",
 	nav: {
 		label: "Ba ứng dụng",
 		tinh: "Tính",
@@ -99,16 +99,16 @@ export const vi = {
 		},
 		activityHints: {
 			sedentary: "Ngồi nhiều, hầu như không tập",
-			light: "Tập nhẹ 1–3 ngày mỗi tuần",
-			moderate: "Tập vừa 3–5 ngày mỗi tuần",
-			very: "Tập nặng 6–7 ngày mỗi tuần",
+			light: "Tập nhẹ 1-3 ngày mỗi tuần",
+			moderate: "Tập vừa 3-5 ngày mỗi tuần",
+			very: "Tập nặng 6-7 ngày mỗi tuần",
 			extra: "Lao động nặng hoặc tập hai buổi mỗi ngày",
 		},
 		activityExamples: {
 			sedentary: "Làm việc bàn giấy, đi bộ nhẹ trong ngày, nấu ăn, việc nhà nhẹ",
-			light: "Đi bộ nhanh 30 phút, yoga, tập nhẹ 1–3 buổi mỗi tuần",
-			moderate: "Chạy bộ 30 phút, gym 3–5 buổi mỗi tuần, đạp xe, bơi",
-			very: "Chạy bộ, HIIT, gym nặng, bóng đá 6–7 buổi mỗi tuần",
+			light: "Đi bộ nhanh 30 phút, yoga, tập nhẹ 1-3 buổi mỗi tuần",
+			moderate: "Chạy bộ 30 phút, gym 3-5 buổi mỗi tuần, đạp xe, bơi",
+			very: "Chạy bộ, HIIT, gym nặng, bóng đá 6-7 buổi mỗi tuần",
 			extra: "Lao động nặng (xây dựng, nông nghiệp) hoặc 2 buổi tập mỗi ngày",
 		},
 		examples: "Ví dụ",
@@ -342,7 +342,7 @@ export const vi = {
 		installDismiss: "Không hiện lại",
 		installConfirm: "Cài ứng dụng",
 		installScreenshotAlt: "CalCal khi cài thành ứng dụng",
-		updateAria: "Đã có bản mới — nhấn để tải lại",
+		updateAria: "Đã có bản mới - nhấn để tải lại",
 	},
 } as const;
 

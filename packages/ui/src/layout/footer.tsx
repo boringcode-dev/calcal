@@ -10,7 +10,7 @@ export function Footer({ current }: { current: AppId }) {
 			<div className="mx-auto grid max-w-5xl gap-3 px-4 py-8 text-sm text-muted sm:grid-cols-2">
 				<div>
 					<p className="m-0 font-display text-lg font-semibold text-ink">
-						{t.brand} — {t.tagline}
+						{t.brand} - {t.tagline}
 					</p>
 					<p className="mt-2 max-w-prose">{t.common.footerNote}</p>
 				</div>
