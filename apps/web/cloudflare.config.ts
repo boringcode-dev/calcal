@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => {
 			},
 			domains: ["calcal.boringcode.dev"],
 			env: {
+				APP_VERSION: bindings.text(process.env.GITHUB_SHA?.slice(0, 7) ?? "dev"),
 				DB: bindings.d1({
 					name: "calcal",
 					...(local ? { id: LOCAL_D1_ID } : {}),

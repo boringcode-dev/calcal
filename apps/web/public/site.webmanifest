@@ -1,0 +1,101 @@
+{
+	"id": "/",
+	"name": "CalCal — dinh dưỡng có căn cứ",
+	"short_name": "CalCal",
+	"description": "Tính calo, TDEE và macro, lên thực đơn Việt theo mục tiêu, tra cứu dinh dưỡng thực phẩm kèm nguồn.",
+	"lang": "vi",
+	"dir": "ltr",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"display_override": ["window-controls-overlay", "standalone"],
+	"orientation": "any",
+	"launch_handler": { "client_mode": "focus-existing" },
+	"background_color": "#faf8f4",
+	"theme_color": "#faf8f4",
+	"categories": ["health", "food", "lifestyle", "productivity"],
+	"prefer_related_applications": false,
+	"icons": [
+		{
+			"src": "/icon-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icon-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icon-maskable-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "maskable"
+		},
+		{
+			"src": "/icon-maskable-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		}
+	],
+	"screenshots": [
+		{
+			"src": "/manifest-assets/screenshot-wide.png",
+			"sizes": "1440x900",
+			"type": "image/png",
+			"form_factor": "wide",
+			"label": "CalCal meal planner on desktop"
+		},
+		{
+			"src": "/manifest-assets/screenshot-mobile.png",
+			"sizes": "430x932",
+			"type": "image/png",
+			"form_factor": "narrow",
+			"label": "CalCal meal planner on mobile"
+		}
+	],
+	"shortcuts": [
+		{
+			"name": "Tính calo và macro",
+			"short_name": "Tính",
+			"description": "Tính BMR, TDEE, calo và macro",
+			"url": "/",
+			"icons": [
+				{
+					"src": "/shortcuts/calcal-96.png",
+					"sizes": "96x96",
+					"type": "image/png"
+				}
+			]
+		},
+		{
+			"name": "Lên thực đơn",
+			"short_name": "Ăn",
+			"description": "Lên thực đơn Việt theo calo và macro",
+			"url": "/plan/",
+			"icons": [
+				{
+					"src": "/shortcuts/calcal-96.png",
+					"sizes": "96x96",
+					"type": "image/png"
+				}
+			]
+		},
+		{
+			"name": "Tra cứu thực phẩm",
+			"short_name": "Tra cứu",
+			"description": "Tra cứu dinh dưỡng thực phẩm và món ăn Việt",
+			"url": "/lookup/",
+			"icons": [
+				{
+					"src": "/shortcuts/calcal-96.png",
+					"sizes": "96x96",
+					"type": "image/png"
+				}
+			]
+		}
+	]
+}

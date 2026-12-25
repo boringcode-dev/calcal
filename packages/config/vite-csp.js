@@ -5,6 +5,8 @@ export const CONTENT_SECURITY_POLICY = [
 	"font-src 'self'",
 	"img-src 'self' data:",
 	"connect-src 'self'",
+	"manifest-src 'self'",
+	"worker-src 'self'",
 	"base-uri 'self'",
 	"form-action 'self'",
 ].join("; ");

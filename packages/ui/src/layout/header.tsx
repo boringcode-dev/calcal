@@ -3,6 +3,7 @@ import { APP_URLS } from "../lib/urls";
 import { Link } from "../router";
 import { cn } from "../lib/cn";
 import { LangToggle } from "./lang-toggle";
+import { PwaControls } from "./pwa-controls";
 
 export type AppId = "tinh" | "an" | "traCuu";
 
@@ -15,7 +16,7 @@ const NAV: { id: AppId; labelKey: "tinh" | "an" | "traCuu" }[] = [
 export function Header({ current }: { current: AppId }) {
 	const { t } = useLang();
 	return (
-		<header className="border-b border-ink">
+		<header className="border-b border-ink pt-[env(safe-area-inset-top)]">
 			<div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
 				<Link
 					to={APP_URLS.tinh}
@@ -54,6 +55,7 @@ export function Header({ current }: { current: AppId }) {
 							{t.nav[item.labelKey]}
 						</Link>
 					))}
+					<PwaControls />
 					<span className="ml-2">
 						<LangToggle />
 					</span>

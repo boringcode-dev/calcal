@@ -131,3 +131,98 @@
 		color: var(--color-muted);
 	}
 }
+
+/* Standalone-only launch veil shown between the OS splash and first render. */
+.boot-veil {
+	display: none;
+	position: fixed;
+	inset: 0;
+	z-index: 90;
+	place-content: center;
+	justify-items: center;
+	gap: 1.125rem;
+	padding: calc(env(safe-area-inset-top, 0px) + 1.5rem)
+		calc(env(safe-area-inset-right, 0px) + 1.5rem) calc(env(safe-area-inset-bottom, 0px) + 1.5rem)
+		calc(env(safe-area-inset-left, 0px) + 1.5rem);
+	background-color: var(--color-paper);
+	color: var(--color-ink);
+	opacity: 1;
+	visibility: visible;
+	transition:
+		opacity 240ms ease,
+		visibility 240ms ease;
+}
+
+html[data-standalone="true"] .boot-veil {
+	display: grid;
+}
+
+@media (display-mode: standalone), (display-mode: window-controls-overlay) {
+	.boot-veil {
+		display: grid;
+	}
+}
+
+.boot-veil.is-ready {
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.boot-veil-brand {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	font-family: var(--font-display);
+	font-size: 2rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.boot-veil-mark {
+	width: 2.4rem;
+	height: 2.4rem;
+	flex: 0 0 auto;
+}
+
+.boot-veil-track {
+	display: block;
+	width: 5.5rem;
+	height: 2px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: var(--color-line);
+}
+
+.boot-veil-bar {
+	display: block;
+	width: 42%;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--color-accent);
+	animation: boot-veil-progress 1.15s ease-in-out infinite;
+}
+
+@keyframes boot-veil-progress {
+	from {
+		transform: translateX(-120%);
+	}
+
+	to {
+		transform: translateX(320%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.boot-veil {
+		transition: none;
+	}
+
+	.boot-veil-bar {
+		width: 100%;
+		opacity: 0.65;
+		animation: none;
+	}
+}
