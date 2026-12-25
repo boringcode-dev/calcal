@@ -1,21 +1,19 @@
 # CalCal
 
-Vietnamese-first nutrition tools in one small suite:
+Vietnamese-first nutrition tools in one small app:
 
-| App         | Route      | Worker          | What it does                                                |
-| ----------- | ---------- | --------------- | ----------------------------------------------------------- |
-| **Tính**    | `/`        | `calcal-calc`   | Calculates BMR, TDEE, calorie targets, and macros           |
-| **Ăn**      | `/plan/`   | `calcal-plan`   | Turns calorie and macro targets into a Vietnamese meal plan |
-| **Tra cứu** | `/lookup/` | `calcal-lookup` | Looks up foods and recipes with per-row sources             |
+| App         | Route      | What it does                                                |
+| ----------- | ---------- | ----------------------------------------------------------- |
+| **Tính**    | `/`        | Calculates BMR, TDEE, calorie targets, and macros           |
+| **Ăn**      | `/plan/`   | Turns calorie and macro targets into a Vietnamese meal plan |
+| **Tra cứu** | `/lookup/` | Looks up foods and recipes with per-row sources             |
 
 Lookup detail routes are `/lookup/foods/:slug`, `/lookup/recipes/:slug`, and `/lookup/sources`.
-Each app is a Vite + React SPA served by its own Cloudflare Worker; all three share one D1 database (`calcal`) and the TypeScript packages under `packages/`.
+The three sections are one Vite + React SPA served by a single Cloudflare Worker (`calcal-calc`) with one D1 database (`calcal`) and the shared TypeScript packages under `packages/`.
 
-Production routes:
+Production route:
 
-- `https://calcal.boringcode.dev/` → `calcal-calc` (Custom Domain)
-- `https://calcal.boringcode.dev/plan/*` → `calcal-plan` (Workers Route)
-- `https://calcal.boringcode.dev/lookup/*` → `calcal-lookup` (Workers Route)
+- `https://calcal.boringcode.dev/*` → `calcal-calc` (Custom Domain)
 
 ## Requirements
 
@@ -27,12 +25,10 @@ Production routes:
 ```bash
 npm install
 npm run db:migrate:local
-npm run dev            # http://localhost:5173/
-npm run dev:an         # http://localhost:5174/plan/
-npm run dev:tra-cuu    # http://localhost:5175/lookup/
+npm run dev            # http://localhost:5173/ (also /plan/ and /lookup/)
 ```
 
-The three dev servers share local D1 state in `.cloudflare/state`. Local `cf dev` and `cf build` do not need Cloudflare credentials.
+Local D1 state lives in `.cloudflare/state`. Local `cf dev` and `cf build` do not need Cloudflare credentials.
 
 ## Checks
 
@@ -46,7 +42,7 @@ npm run build
 
 ## Deployment
 
-Pushing to `main` runs `.github/workflows/deploy.yml`, which verifies the project, ensures the `calcal` D1 database exists, applies migrations from `migrations/`, deploys each Worker, and applies its triggers (custom domain and Workers Routes). Pull requests run `.github/workflows/ci.yml`.
+Pushing to `main` runs `.github/workflows/deploy.yml`, which verifies the project, ensures the `calcal` D1 database exists, applies migrations from `migrations/`, deploys the single Worker and its custom domain, and removes the legacy split workers/routes (`calcal-plan`, `calcal-lookup`). Pull requests run `.github/workflows/ci.yml`.
 
 Required GitHub repository secrets:
 

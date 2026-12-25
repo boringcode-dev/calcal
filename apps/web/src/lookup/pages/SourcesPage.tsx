@@ -113,7 +113,7 @@ export function SourcesPage() {
 
 	return (
 		<div>
-			<Link to="/" className="text-sm text-muted underline underline-offset-4">
+			<Link to="/lookup/" className="text-sm text-muted underline underline-offset-4">
 				← {t.lookup.backHome}
 			</Link>
 			<h1 className="mt-3 text-4xl">{t.lookup.sourcesTitle}</h1>

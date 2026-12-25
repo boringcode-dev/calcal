@@ -2,23 +2,10 @@ import type { WeightGoal } from "@calcal/calc";
 import { getStoredLang } from "@calcal/i18n";
 import type { Lang } from "@calcal/i18n";
 
-function withTrailingSlash(url: string): string {
-	return url.endsWith("/") ? url : `${url}/`;
-}
-
-function devUrl(port: number, path: string): string | undefined {
-	if (!import.meta.env.DEV || typeof window === "undefined") {
-		return undefined;
-	}
-	return `${window.location.protocol}//${window.location.hostname}:${port}${path}`;
-}
-
 export const APP_URLS = {
-	tinh: withTrailingSlash(import.meta.env.VITE_TINH_URL ?? devUrl(5173, "/") ?? "/"),
-	an: withTrailingSlash(import.meta.env.VITE_AN_URL ?? devUrl(5174, "/plan/") ?? "/plan/"),
-	traCuu: withTrailingSlash(
-		import.meta.env.VITE_TRA_CUU_URL ?? devUrl(5175, "/lookup/") ?? "/lookup/",
-	),
+	tinh: "/",
+	an: "/plan/",
+	traCuu: "/lookup/",
 } as const;
 
 export interface PlanHandoff {

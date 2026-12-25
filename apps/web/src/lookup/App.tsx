@@ -9,22 +9,28 @@ import { SourcesPage } from "./pages/SourcesPage";
 
 export function App() {
 	const route = useRoute();
+	const lookupPath =
+		route.path === "/lookup"
+			? "/"
+			: route.path.startsWith("/lookup/")
+				? route.path.slice("/lookup".length)
+				: "/";
 
 	useEffect(() => {
 		window.scrollTo({ top: 0 });
 	}, [route.path]);
 
-	const foodMatch = matchPath("/foods/:slug", route.path);
-	const recipeMatch = matchPath("/recipes/:slug", route.path);
+	const foodMatch = matchPath("/foods/:slug", lookupPath);
+	const recipeMatch = matchPath("/recipes/:slug", lookupPath);
 
 	let page: ReactNode;
-	if (route.path === "/") {
+	if (lookupPath === "/") {
 		page = <BrowsePage initialTab={route.search.get("tab") === "recipes" ? "recipes" : "foods"} />;
 	} else if (foodMatch?.slug) {
 		page = <FoodPage slug={foodMatch.slug} />;
 	} else if (recipeMatch?.slug) {
 		page = <RecipePage slug={recipeMatch.slug} />;
-	} else if (route.path === "/sources") {
+	} else if (lookupPath === "/sources") {
 		page = <SourcesPage />;
 	} else {
 		page = <NotFoundPage />;

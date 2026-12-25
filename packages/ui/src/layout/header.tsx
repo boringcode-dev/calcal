@@ -1,5 +1,6 @@
 import { useLang } from "@calcal/i18n";
-import { APP_URLS, withLang } from "../lib/urls";
+import { APP_URLS } from "../lib/urls";
+import { Link } from "../router";
 import { cn } from "../lib/cn";
 import { LangToggle } from "./lang-toggle";
 
@@ -12,12 +13,12 @@ const NAV: { id: AppId; labelKey: "tinh" | "an" | "traCuu" }[] = [
 ];
 
 export function Header({ current }: { current: AppId }) {
-	const { t, lang } = useLang();
+	const { t } = useLang();
 	return (
 		<header className="border-b border-ink">
 			<div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-				<a
-					href={withLang(APP_URLS.tinh, lang)}
+				<Link
+					to={APP_URLS.tinh}
 					className="flex items-center gap-2.5 font-display text-2xl font-bold uppercase tracking-tight text-ink no-underline"
 				>
 					<svg viewBox="0 0 64 64" aria-hidden="true" className="h-9 w-9 shrink-0">
@@ -36,12 +37,12 @@ export function Header({ current }: { current: AppId }) {
 						/>
 					</svg>
 					CalCal
-				</a>
+				</Link>
 				<nav aria-label={t.nav.label} className="flex items-center gap-1">
 					{NAV.map((item) => (
-						<a
+						<Link
 							key={item.id}
-							href={withLang(APP_URLS[item.id], lang)}
+							to={APP_URLS[item.id]}
 							aria-current={current === item.id ? "page" : undefined}
 							className={cn(
 								"px-2.5 py-1.5 text-sm font-medium no-underline",
@@ -51,7 +52,7 @@ export function Header({ current }: { current: AppId }) {
 							)}
 						>
 							{t.nav[item.labelKey]}
-						</a>
+						</Link>
 					))}
 					<span className="ml-2">
 						<LangToggle />
