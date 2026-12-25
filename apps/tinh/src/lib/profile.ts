@@ -1,17 +1,18 @@
-import type { ActivityLevel, Goal, Profile, Sex } from "@calcal/calc";
+import { WEIGHT_GOALS } from "@calcal/calc";
+import type { ActivityLevel, Profile, Sex, WeightGoal } from "@calcal/calc";
 import type { Meta } from "@calcal/api";
 
 export interface CalculatorState {
 	profile: Profile;
-	goal: Goal;
+	weightGoal: WeightGoal;
 	paceKgPerWeek: number;
 	durationWeeks: number;
+	targetBodyFatPct: number | null;
 }
 
 const STORAGE_KEY = "calcal.tinh.profile";
 const SEXES: readonly Sex[] = ["male", "female"];
 const ACTIVITIES: readonly ActivityLevel[] = ["sedentary", "light", "moderate", "very", "extra"];
-const GOALS: readonly Goal[] = ["lose", "maintain", "gain"];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;
@@ -29,8 +30,19 @@ function isActivity(value: unknown): value is ActivityLevel {
 	return typeof value === "string" && ACTIVITIES.includes(value as ActivityLevel);
 }
 
-function isGoal(value: unknown): value is Goal {
-	return typeof value === "string" && GOALS.includes(value as Goal);
+function parseWeightGoal(value: unknown): WeightGoal | null {
+	if (typeof value === "string") {
+		if (value === "recomp") {
+			return "maintain";
+		}
+		if (value === "muscle") {
+			return "gain";
+		}
+		if (WEIGHT_GOALS.includes(value as WeightGoal)) {
+			return value as WeightGoal;
+		}
+	}
+	return null;
 }
 
 function defaultState(meta: Meta): CalculatorState {
@@ -44,9 +56,10 @@ function defaultState(meta: Meta): CalculatorState {
 			activity: defaults.activity,
 			bodyFatPct: null,
 		},
-		goal: defaults.goal,
+		weightGoal: defaults.goal,
 		paceKgPerWeek: defaults.paceKgPerWeek,
 		durationWeeks: defaults.durationWeeks,
+		targetBodyFatPct: null,
 	};
 }
 
@@ -63,13 +76,14 @@ export function loadState(meta: Meta): CalculatorState {
 		}
 		const { profile } = parsed;
 		const limits = meta.limits;
+		const weightGoal = parseWeightGoal(parsed.weightGoal ?? parsed.goal);
 		if (
 			!isSex(profile.sex) ||
 			!isActivity(profile.activity) ||
 			!inRange(profile.age, limits.ageMin, limits.ageMax) ||
 			!inRange(profile.weightKg, limits.weightMin, limits.weightMax) ||
 			!inRange(profile.heightCm, limits.heightMin, limits.heightMax) ||
-			!isGoal(parsed.goal) ||
+			weightGoal === null ||
 			!inRange(parsed.paceKgPerWeek, limits.paceMin, limits.paceMax) ||
 			!inRange(parsed.durationWeeks, limits.durationMin, limits.durationMax)
 		) {
@@ -81,6 +95,9 @@ export function loadState(meta: Meta): CalculatorState {
 				: inRange(profile.bodyFatPct, limits.bodyFatMin, limits.bodyFatMax)
 					? profile.bodyFatPct
 					: fallback.profile.bodyFatPct;
+		const targetBodyFatPct = inRange(parsed.targetBodyFatPct, limits.bodyFatMin, limits.bodyFatMax)
+			? parsed.targetBodyFatPct
+			: null;
 		return {
 			profile: {
 				sex: profile.sex,
@@ -90,9 +107,10 @@ export function loadState(meta: Meta): CalculatorState {
 				activity: profile.activity,
 				bodyFatPct,
 			},
-			goal: parsed.goal,
+			weightGoal,
 			paceKgPerWeek: parsed.paceKgPerWeek,
 			durationWeeks: parsed.durationWeeks,
+			targetBodyFatPct,
 		};
 	} catch {
 		return fallback;

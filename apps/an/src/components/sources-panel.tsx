@@ -8,9 +8,12 @@ export function SourcesPanel({ foods, recipes }: { foods: Food[]; recipes: Recip
 		return null;
 	}
 	return (
-		<section className="mt-8 border-t border-line pt-4">
-			<h2 className="text-xl">{t.planner.sourcesTitle}</h2>
-			<p className="m-0 text-sm text-muted">{t.planner.sourcesHint}</p>
+		<details className="mt-6 border-t border-line pt-4">
+			<summary className="cursor-pointer font-display text-xl font-semibold">
+				{t.planner.sourcesTitle}{" "}
+				<span className="text-base font-normal text-muted">({foods.length + recipes.length})</span>
+			</summary>
+			<p className="m-0 mt-2 text-sm text-muted">{t.planner.sourcesHint}</p>
 			<ul className="mt-3 grid gap-2 sm:grid-cols-2">
 				{foods.map((food) => (
 					<li
@@ -38,6 +41,6 @@ export function SourcesPanel({ foods, recipes }: { foods: Food[]; recipes: Recip
 					</li>
 				))}
 			</ul>
-		</section>
+		</details>
 	);
 }

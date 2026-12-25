@@ -1,21 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Meta } from "@calcal/api";
 import type { Food, FoodGroup, Recipe } from "@calcal/calc";
-import { fillNextMeal, planMeal } from "@calcal/calc";
+import { planMeal, suggestRecipeMultiplier, suggestRecipes } from "@calcal/calc";
 import { useLang } from "@calcal/i18n";
-import { ConfirmDialog } from "@calcal/ui";
-import { DaySummary } from "./components/day-summary";
+import { DayDetails } from "./components/day-details";
 import { MealCard } from "./components/meal-card";
 import type { MealCardActions } from "./components/meal-card";
+import { PlanHeader } from "./components/plan-header";
+import { PlanPickerDialog } from "./components/plan-picker-dialog";
 import { SourcesPanel } from "./components/sources-panel";
-import { StructureBar } from "./components/structure-bar";
-import { TargetBar } from "./components/target-bar";
-import { TargetForm } from "./components/target-form";
+import { StructureDialog } from "./components/structure-dialog";
+import { TargetDialog, TargetForm } from "./components/target-form";
 import {
 	ALL_GROUPS,
+	applyFoodSelection,
+	applyRecipeSelection,
 	createPlan,
 	dayNutrition,
 	defaultTargets,
+	equalRatios,
 	isRatioValid,
 	loadStoredTargets,
 	mealNutritionFor,
@@ -34,7 +37,7 @@ import type { PlannerState, PlannerTargets } from "./lib/plan";
 
 const ZERO = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
 
-type NoticeKey = "added" | "copied" | "filled" | "noCandidates";
+type NoticeKey = "added";
 
 export function Planner({
 	meta,
@@ -80,10 +83,7 @@ export function Planner({
 				)
 			: null,
 	);
-	const [showForm, setShowForm] = useState(() => initial.targets === null);
-	const [formInitial, setFormInitial] = useState<PlannerTargets>(
-		() => initial.targets ?? initial.fallbackTargets,
-	);
+	const [formInitial] = useState<PlannerTargets>(() => initial.targets ?? initial.fallbackTargets);
 	const [pendingFood, setPendingFood] = useState<string | null>(() =>
 		initial.targets === null ? initial.foodSlug : null,
 	);
@@ -93,7 +93,10 @@ export function Planner({
 		}
 		return foods.some((food) => food.slug === initial.foodSlug) ? "added" : null;
 	});
-	const [confirmRebuild, setConfirmRebuild] = useState(false);
+	const [targetDialogOpen, setTargetDialogOpen] = useState(false);
+	const [structureOpen, setStructureOpen] = useState(false);
+	const [rebuildOpen, setRebuildOpen] = useState(false);
+	const [editingMealId, setEditingMealId] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (initial.targets) {
@@ -101,7 +104,25 @@ export function Planner({
 		}
 	}, [initial.targets]);
 
+	useEffect(() => {
+		if (!notice) {
+			return;
+		}
+		const timeout = window.setTimeout(() => setNotice(null), 4000);
+		return () => window.clearTimeout(timeout);
+	}, [notice]);
+
 	const foodsBySlug = useMemo(() => new Map(foods.map((food) => [food.slug, food])), [foods]);
+	const recipesBySlug = useMemo(
+		() => new Map(recipes.map((recipe) => [recipe.slug, recipe])),
+		[recipes],
+	);
+	const selectedFoodsFor = (slugs: string[]) =>
+		slugs.map((slug) => foodsBySlug.get(slug)).filter((food): food is Food => food !== undefined);
+	const selectedRecipesFor = (slugs: string[]) =>
+		slugs
+			.map((slug) => recipesBySlug.get(slug))
+			.filter((recipe): recipe is Recipe => recipe !== undefined);
 
 	const handleTargetsSubmit = (targets: PlannerTargets) => {
 		const next = createPlan(
@@ -114,8 +135,8 @@ export function Planner({
 			initial.mealIndex,
 		);
 		setState(next);
-		setShowForm(false);
-		setFormInitial(targets);
+		setTargetDialogOpen(false);
+		setEditingMealId(null);
 		saveTargets(targets);
 		if (pendingFood && foods.some((food) => food.slug === pendingFood)) {
 			setNotice("added");
@@ -128,6 +149,7 @@ export function Planner({
 			return;
 		}
 		setState(resizeMeals(state, value, state.snackCount, foods));
+		setEditingMealId(null);
 	};
 
 	const handleSnackCount = (value: number) => {
@@ -135,6 +157,44 @@ export function Planner({
 			return;
 		}
 		setState(resizeMeals(state, state.mainCount, value, foods));
+		setEditingMealId(null);
+	};
+
+	const handleRebuildAuto = () => {
+		if (!state) {
+			return;
+		}
+		setState(regenerateMeals(state, foods));
+		setEditingMealId(null);
+		setRebuildOpen(false);
+	};
+
+	const handleRebuildFoods = (slugs: string[]) => {
+		if (!state) {
+			return;
+		}
+		const selectedFoods = selectedFoodsFor(slugs);
+		if (selectedFoods.length === 0) {
+			return;
+		}
+		const rolled = { ...state, ratios: equalRatios(state.meals.length) };
+		setState(applyFoodSelection(rolled, selectedFoods));
+		setEditingMealId(null);
+		setRebuildOpen(false);
+	};
+
+	const handleRebuildRecipes = (slugs: string[]) => {
+		if (!state) {
+			return;
+		}
+		const selectedRecipes = selectedRecipesFor(slugs.slice(0, state.meals.length));
+		if (selectedRecipes.length === 0) {
+			return;
+		}
+		const rolled = { ...state, ratios: equalRatios(state.meals.length) };
+		setState(applyRecipeSelection(rolled, selectedRecipes));
+		setEditingMealId(null);
+		setRebuildOpen(false);
 	};
 
 	const handleRatio = (index: number, value: number) => {
@@ -163,14 +223,6 @@ export function Planner({
 					candidate === group ? checked : meal.groups.includes(candidate),
 				);
 				const target = mealTarget(state, mealIndex);
-				if (meal.recipe) {
-					return {
-						...meal,
-						groups,
-						recipe: null,
-						rows: planMeal({ target, groups, foods }),
-					};
-				}
 				let rows = meal.rows;
 				if (checked) {
 					const covered = rows.some((row) => foodsBySlug.get(row.foodSlug)?.group === group);
@@ -239,57 +291,63 @@ export function Planner({
 		);
 	};
 
-	const handleCopy = (sourceIndex: number, targetId: string) => {
+	const handleShuffleMeal = (mealIndex: number) => {
 		if (!state) {
 			return;
 		}
-		const source = state.meals[sourceIndex];
-		const targetIndex = state.meals.findIndex((meal) => meal.id === targetId);
-		if (!source || targetIndex < 0) {
+		const meal = state.meals[mealIndex];
+		if (!meal) {
 			return;
 		}
-		setState({
-			...state,
-			meals: state.meals.map((meal, index) =>
-				index === targetIndex
-					? {
-							...meal,
-							groups: [...source.groups],
-							rows: source.rows.map((row) => ({ ...row })),
-							recipe: source.recipe ? { ...source.recipe } : null,
-						}
-					: meal,
-			),
-		});
-		setNotice("copied");
-	};
-
-	const handleFillNext = (index: number) => {
-		if (!state) {
+		const target = mealTarget(state, mealIndex);
+		if (meal.recipe) {
+			const suggestions = suggestRecipes({
+				target,
+				recipes,
+				mealKind: meal.kind === "main" ? "main" : "snack",
+			});
+			const alternatives = suggestions.filter((recipe) => recipe.slug !== meal.recipe?.slug);
+			const next = alternatives[0] ?? suggestions[0];
+			if (!next) {
+				return;
+			}
+			setState(
+				updateMeal(state, mealIndex, (item) => ({
+					...item,
+					recipe: { slug: next.slug, multiplier: suggestRecipeMultiplier(next, target) },
+				})),
+			);
 			return;
 		}
-		const nextIndex = index + 1;
-		const next = state.meals[nextIndex];
-		if (!next) {
-			return;
-		}
-		const rows = fillNextMeal({
-			target: mealTarget(state, nextIndex),
-			groups: next.groups,
+		const otherSlugs = usedFoodSlugs(state.meals.filter((_, index) => index !== mealIndex));
+		const currentSlugs = meal.rows.map((row) => row.foodSlug);
+		let rows = planMeal({
+			target,
+			groups: meal.groups,
 			foods,
-			excludeSlugs: usedFoodSlugs(state.meals),
+			excludeSlugs: otherSlugs,
+			randomize: true,
 		});
+		if (
+			rows.length > 0 &&
+			currentSlugs.length > 0 &&
+			rows.every((row) => currentSlugs.includes(row.foodSlug))
+		) {
+			const alternative = planMeal({
+				target,
+				groups: meal.groups,
+				foods,
+				excludeSlugs: [...otherSlugs, ...currentSlugs],
+				randomize: true,
+			});
+			if (alternative.length > 0) {
+				rows = alternative;
+			}
+		}
 		if (rows.length === 0) {
-			setNotice("noCandidates");
 			return;
 		}
-		setState({
-			...state,
-			meals: state.meals.map((meal, mealIndex) =>
-				mealIndex === nextIndex ? { ...meal, rows, recipe: null } : meal,
-			),
-		});
-		setNotice("filled");
+		setState(updateMeal(state, mealIndex, (item) => ({ ...item, rows, recipe: null })));
 	};
 
 	const handleApplyRecipe = (mealIndex: number, slug: string) => {
@@ -299,7 +357,6 @@ export function Planner({
 		setState(
 			updateMeal(state, mealIndex, (meal) => ({
 				...meal,
-				rows: [],
 				recipe: { slug, multiplier: 1 },
 			})),
 		);
@@ -348,16 +405,7 @@ export function Planner({
 	const ratioValid = state ? isRatioValid(state.ratios) : false;
 	const planFoods = state ? usedFoods(state.meals, foods) : [];
 	const planRecipes = state ? usedRecipes(state.meals, recipes) : [];
-	const noticeText =
-		notice === "added"
-			? t.planner.addedFromLookup
-			: notice === "copied"
-				? t.planner.copyDone
-				: notice === "filled"
-					? t.planner.filledNext
-					: notice === "noCandidates"
-						? t.planner.noCandidates
-						: null;
+	const noticeText = notice === "added" ? t.planner.addedFromLookup : null;
 
 	return (
 		<div>
@@ -369,64 +417,45 @@ export function Planner({
 				) : null}
 			</div>
 
-			{showForm || !state ? (
+			{!state ? (
 				<TargetForm
 					initial={formInitial}
 					meta={meta}
-					submitLabel={state ? t.planner.saveTargets : t.planner.generate}
-					showCancel={state !== null}
+					submitLabel={t.planner.generate}
+					showCancel={false}
 					onSubmit={handleTargetsSubmit}
-					onCancel={() => setShowForm(false)}
+					onCancel={() => undefined}
 				/>
 			) : null}
 
-			{state && !showForm ? (
+			{state ? (
 				<>
-					<TargetBar
-						targets={state.targets}
-						onEdit={() => {
-							setFormInitial(state.targets);
-							setShowForm(true);
-						}}
-					/>
-
-					<StructureBar
-						state={state}
-						meta={meta}
-						total={totalRatio}
-						ratioValid={ratioValid}
-						onMainCountChange={handleMainCount}
-						onSnackCountChange={handleSnackCount}
-						onRegenerate={() => setConfirmRebuild(true)}
-					/>
-
-					<DaySummary
+					<PlanHeader
 						targets={state.targets}
 						actual={actual}
-						meals={state.meals}
-						foods={foods}
 						meta={meta}
+						ratioValid={ratioValid}
+						onEditTargets={() => setTargetDialogOpen(true)}
+						onOpenStructure={() => setStructureOpen(true)}
+						onOpenRebuild={() => setRebuildOpen(true)}
 					/>
 
-					<div className="mt-6 grid gap-5">
+					<DayDetails meals={state.meals} foods={foods} />
+
+					<div className="mt-5 grid gap-3">
 						{state.meals.map((meal, index) => {
 							const actions: MealCardActions = {
-								setRatio: (value) => handleRatio(index, value),
 								toggleGroup: (group, checked) => handleGroupToggle(index, group, checked),
 								setRowFood: (rowIndex, slug) => handleRowFood(index, rowIndex, slug),
 								setRowServings: (rowIndex, servings) =>
 									handleRowServings(index, rowIndex, servings),
 								addRow: () => handleAddRow(index),
 								removeRow: (rowIndex) => handleRemoveRow(index, rowIndex),
-								copyTo: (targetId) => handleCopy(index, targetId),
-								fillNext: () => handleFillNext(index),
 								applyRecipe: (slug) => handleApplyRecipe(index, slug),
 								removeRecipe: () => handleRemoveRecipe(index),
 								setMultiplier: (value) => handleMultiplier(index, value),
+								shuffle: () => handleShuffleMeal(index),
 							};
-							const copyOptions = state.meals.flatMap((other, otherIndex) =>
-								otherIndex === index ? [] : [{ id: other.id, label: mealNames[otherIndex] ?? "" }],
-							);
 							return (
 								<MealCard
 									key={meal.id}
@@ -437,8 +466,10 @@ export function Planner({
 									actual={mealNutritionFor(meal, foods, recipes)}
 									foods={foods}
 									recipes={recipes}
-									copyOptions={copyOptions}
-									hasNext={index < state.meals.length - 1}
+									editing={editingMealId === meal.id}
+									onToggleEdit={() =>
+										setEditingMealId((current) => (current === meal.id ? null : meal.id))
+									}
 									actions={actions}
 								/>
 							);
@@ -448,24 +479,45 @@ export function Planner({
 					<SourcesPanel foods={planFoods} recipes={planRecipes} />
 
 					<p className="mt-6 text-xs text-muted">{t.planner.saveHint}</p>
+
+					<TargetDialog
+						open={targetDialogOpen}
+						initial={state.targets}
+						meta={meta}
+						onSubmit={handleTargetsSubmit}
+						onClose={() => setTargetDialogOpen(false)}
+					/>
+
+					<StructureDialog
+						open={structureOpen}
+						state={state}
+						meta={meta}
+						mealNames={mealNames}
+						total={totalRatio}
+						ratioValid={ratioValid}
+						onMainCountChange={handleMainCount}
+						onSnackCountChange={handleSnackCount}
+						onRatioChange={handleRatio}
+						onEvenRatios={() => setState({ ...state, ratios: equalRatios(state.meals.length) })}
+						onClose={() => setStructureOpen(false)}
+					/>
+
+					<PlanPickerDialog
+						open={rebuildOpen}
+						foods={foods}
+						recipes={recipes}
+						maxRecipes={state.meals.length}
+						usedFoodSlugs={usedFoodSlugs(state.meals)}
+						usedRecipeSlugs={usedRecipes(state.meals, recipes)
+							.map((recipe) => recipe.slug)
+							.slice(0, state.meals.length)}
+						onClose={() => setRebuildOpen(false)}
+						onAuto={handleRebuildAuto}
+						onFoods={handleRebuildFoods}
+						onRecipes={handleRebuildRecipes}
+					/>
 				</>
 			) : null}
-
-			<ConfirmDialog
-				open={confirmRebuild}
-				title={t.planner.regenerate}
-				description={t.planner.regenerateConfirm}
-				confirmLabel={t.planner.regenerate}
-				cancelLabel={t.common.cancel}
-				destructive
-				onConfirm={() => {
-					if (state) {
-						setState(regenerateMeals(state, foods));
-					}
-					setConfirmRebuild(false);
-				}}
-				onCancel={() => setConfirmRebuild(false)}
-			/>
 		</div>
 	);
 }

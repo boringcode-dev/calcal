@@ -1,8 +1,19 @@
 import type { Dispatch, FormEvent, SetStateAction } from "react";
+import { useMemo } from "react";
+import { computeBmr, tdee } from "@calcal/calc";
 import type { ActivityLevel, Sex } from "@calcal/calc";
 import type { Meta } from "@calcal/api";
 import { useLang } from "@calcal/i18n";
-import { Button, FieldError, Input, Label, Segmented, Select, SelectItem } from "@calcal/ui";
+import {
+	Button,
+	FieldError,
+	formatNumber,
+	Input,
+	Label,
+	Segmented,
+	Select,
+	SelectItem,
+} from "@calcal/ui";
 
 export interface BodyForm {
 	sex: Sex;
@@ -14,6 +25,15 @@ export interface BodyForm {
 }
 
 export type BodyErrors = Partial<Record<"age" | "weightKg" | "heightCm" | "bodyFatPct", string>>;
+
+function parseNumber(value: string): number | null {
+	const normalized = value.trim().replace(",", ".");
+	if (normalized === "") {
+		return null;
+	}
+	const parsed = Number(normalized);
+	return Number.isFinite(parsed) ? parsed : null;
+}
 
 export function BodyStep({
 	form,
@@ -30,6 +50,49 @@ export function BodyStep({
 }) {
 	const { t } = useLang();
 	const limits = meta.limits;
+
+	const bmrEstimate = useMemo(() => {
+		const age = parseNumber(form.age);
+		const weightKg = parseNumber(form.weightKg);
+		const heightCm = parseNumber(form.heightCm);
+		if (
+			age === null ||
+			!Number.isInteger(age) ||
+			age < limits.ageMin ||
+			age > limits.ageMax ||
+			weightKg === null ||
+			weightKg < limits.weightMin ||
+			weightKg > limits.weightMax ||
+			heightCm === null ||
+			heightCm < limits.heightMin ||
+			heightCm > limits.heightMax
+		) {
+			return null;
+		}
+		const bodyFatRaw = form.bodyFatPct.trim();
+		let bodyFatPct: number | null = null;
+		if (bodyFatRaw !== "") {
+			const parsed = parseNumber(bodyFatRaw);
+			if (parsed === null || parsed < limits.bodyFatMin || parsed > limits.bodyFatMax) {
+				return null;
+			}
+			bodyFatPct = parsed;
+		}
+		return computeBmr({
+			sex: form.sex,
+			age,
+			weightKg,
+			heightCm,
+			activity: form.activity,
+			bodyFatPct,
+		}).primary;
+	}, [form, limits]);
+
+	const selectedFactor =
+		meta.activityFactors.find((entry) => entry.id === form.activity)?.factor ?? 1.2;
+	const activityTotal = bmrEstimate === null ? null : tdee(bmrEstimate, selectedFactor);
+	const activityExtra =
+		activityTotal === null || bmrEstimate === null ? null : activityTotal - bmrEstimate;
 
 	const update = <K extends keyof BodyForm>(key: K, value: BodyForm[K]) => {
 		setForm((previous) => ({ ...previous, [key]: value }));
@@ -148,12 +211,39 @@ export function BodyStep({
 					className="mt-1"
 				>
 					{meta.activityFactors.map((entry) => (
-						<SelectItem key={entry.id} value={entry.id}>
+						<SelectItem
+							key={entry.id}
+							value={entry.id}
+							aside={
+								bmrEstimate === null
+									? undefined
+									: `≈ ${formatNumber(Math.round(tdee(bmrEstimate, entry.factor)))} ${t.calc.burnPerDay}`
+							}
+						>
 							{t.calc.activityLevels[entry.id]}
 						</SelectItem>
 					))}
 				</Select>
-				<p className="mt-1 text-xs text-muted">{t.calc.activityHints[form.activity]}</p>
+				<div className="mt-2 border-l-2 border-line pl-3">
+					<p className="m-0 text-xs text-muted">{t.calc.activityHints[form.activity]}</p>
+					<p className="m-0 mt-1 text-xs text-muted">
+						<span className="font-medium text-ink">{t.calc.examples}:</span>{" "}
+						{t.calc.activityExamples[form.activity]}
+					</p>
+					{activityTotal !== null && activityExtra !== null ? (
+						<>
+							<p className="tnum m-0 mt-2 text-sm">
+								{t.calc.burned}: ≈ {formatNumber(Math.round(activityTotal))} {t.calc.burnPerDay}
+								<span className="text-muted">
+									{" "}
+									· {t.calc.activityBurn}: +{formatNumber(Math.round(activityExtra))}{" "}
+									{t.calc.burnPerDay}
+								</span>
+							</p>
+							<p className="m-0 mt-1 text-xs text-muted">{t.calc.burnEstimateNote}</p>
+						</>
+					) : null}
+				</div>
 			</div>
 
 			<div className="mt-8 flex flex-wrap items-center gap-4">

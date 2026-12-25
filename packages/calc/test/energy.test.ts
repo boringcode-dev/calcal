@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { computeMacros, minimumFeasibleKcal } from "../src/macros";
-import { projectWeight, targetKcal, tdee } from "../src/energy";
+import { goalDirection, projectWeight, targetKcal, tdee } from "../src/energy";
 import type { MacroMath } from "../src/types";
 
 const macroMath: MacroMath = {
-	proteinGPerKg: { lose: 2.2, maintain: 1.8, gain: 1.6 },
-	fatEnergyPct: { lose: 30, maintain: 30, gain: 25 },
+	proteinGPerKg: { lose: 2.2, recomp: 2.2, maintain: 1.8, muscle: 2.0, gain: 1.6 },
+	fatEnergyPct: { lose: 30, recomp: 25, maintain: 30, muscle: 25, gain: 25 },
 	fatFloorGPerKg: 0.5,
 	atwater: { protein: 4, carbs: 4, fat: 9 },
 };
@@ -40,6 +40,14 @@ describe("targetKcal", () => {
 	});
 });
 
+describe("goalDirection", () => {
+	it("maps each weight goal to a calorie direction", () => {
+		expect(goalDirection("lose")).toBe(-1);
+		expect(goalDirection("maintain")).toBe(0);
+		expect(goalDirection("gain")).toBe(1);
+	});
+});
+
 describe("computeMacros", () => {
 	it("splits a 2000 kcal cut for an 80 kg person", () => {
 		const macros = computeMacros({
@@ -65,6 +73,30 @@ describe("computeMacros", () => {
 		expect(macros.carbs).toBeCloseTo(206, 5);
 	});
 
+	it("uses the recomp protein and fat targets at maintenance calories", () => {
+		const macros = computeMacros({
+			kcal: 2000,
+			weightKg: 80,
+			goal: "recomp",
+			...macroMath,
+		});
+		expect(macros.protein).toBeCloseTo(176, 5);
+		expect(macros.fat).toBeCloseTo(55.5556, 3);
+		expect(macros.carbs).toBeCloseTo(199, 5);
+	});
+
+	it("uses the muscle gain protein and fat targets", () => {
+		const macros = computeMacros({
+			kcal: 2000,
+			weightKg: 80,
+			goal: "muscle",
+			...macroMath,
+		});
+		expect(macros.protein).toBeCloseTo(160, 5);
+		expect(macros.fat).toBeCloseTo(55.5556, 3);
+		expect(macros.carbs).toBeCloseTo(215, 5);
+	});
+
 	it("uses the gain protein and fat targets", () => {
 		const macros = computeMacros({
 			kcal: 2000,
@@ -83,7 +115,7 @@ describe("computeMacros", () => {
 			weightKg: 55,
 			goal: "lose",
 			...macroMath,
-			fatEnergyPct: { lose: 20, maintain: 30, gain: 25 },
+			fatEnergyPct: { lose: 20, recomp: 25, maintain: 30, muscle: 25, gain: 25 },
 		});
 		expect(macros.fat).toBeCloseTo(27.5, 5);
 		expect(macros.carbs).toBeGreaterThan(0);

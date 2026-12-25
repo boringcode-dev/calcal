@@ -21,8 +21,11 @@ export class ApiError extends Error {
 	}
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
-	const response = await fetch(url, { headers: { Accept: "application/json" } });
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+	const response = await fetch(url, {
+		headers: { Accept: "application/json" },
+		...init,
+	});
 	if (!response.ok) {
 		let problem: ProblemDetails;
 		try {
@@ -64,7 +67,7 @@ export interface ApiClient {
 export function createApiClient(baseUrl: string): ApiClient {
 	const base = baseUrl.replace(/\/$/, "");
 	return {
-		meta: () => fetchJson<Meta>(`${base}/api/v1/meta`),
+		meta: () => fetchJson<Meta>(`${base}/api/v1/meta`, { cache: "no-cache" }),
 		foods: async (params) =>
 			(
 				await fetchJson<FoodListResponse>(

@@ -1,5 +1,9 @@
 export type Sex = "male" | "female";
-export type Goal = "lose" | "maintain" | "gain";
+export const WEIGHT_GOALS = ["lose", "maintain", "gain"] as const;
+export type WeightGoal = (typeof WEIGHT_GOALS)[number];
+export const MACRO_PROFILES = ["lose", "recomp", "maintain", "muscle", "gain"] as const;
+export type MacroProfile = (typeof MACRO_PROFILES)[number];
+export type FatDirection = "lose" | "maintain" | "gain";
 export type ActivityLevel = "sedentary" | "light" | "moderate" | "very" | "extra";
 export type FoodCategory = "protein" | "carb" | "fat" | "mixed";
 export type FoodGroup = "protein" | "carb" | "fat" | "vegetable";
@@ -78,8 +82,8 @@ export interface PlanRow {
 }
 
 export interface MacroMath {
-	proteinGPerKg: Record<Goal, number>;
-	fatEnergyPct: Record<Goal, number>;
+	proteinGPerKg: Record<MacroProfile, number>;
+	fatEnergyPct: Record<MacroProfile, number>;
 	fatFloorGPerKg: number;
 	atwater: { protein: number; carbs: number; fat: number };
 }

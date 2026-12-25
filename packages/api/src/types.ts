@@ -1,4 +1,4 @@
-import type { ActivityLevel, Goal, Sex } from "@calcal/calc";
+import type { ActivityLevel, MacroProfile, Sex, WeightGoal } from "@calcal/calc";
 import type {
 	Food,
 	FoodCategory,
@@ -14,12 +14,13 @@ export type {
 	Food,
 	FoodCategory,
 	FoodGroup,
-	Goal,
+	MacroProfile,
 	MealKind,
 	Nutrition,
 	Recipe,
 	RecipeIngredient,
 	Sex,
+	WeightGoal,
 };
 
 export interface ActivityFactor {
@@ -29,15 +30,22 @@ export interface ActivityFactor {
 
 export interface FormulaCitation {
 	id:
-		"mifflin" | "harris-benedict" | "katch-mcardle" | "tdee" | "energy-balance" | "protein" | "fat";
+		| "mifflin"
+		| "harris-benedict"
+		| "katch-mcardle"
+		| "tdee"
+		| "energy-balance"
+		| "protein"
+		| "fat"
+		| "recomp";
 	name: string;
 	citation: string;
 	url: string;
 }
 
 export interface MacroRanges {
-	proteinGPerKg: Record<Goal, number>;
-	fatEnergyPct: Record<Goal, number>;
+	proteinGPerKg: Record<MacroProfile, number>;
+	fatEnergyPct: Record<MacroProfile, number>;
 	fatFloorGPerKg: number;
 	fatPctMin: number;
 	fatPctMax: number;
@@ -66,7 +74,7 @@ export interface ProfileDefaults {
 	weightKg: number;
 	heightCm: number;
 	activity: ActivityLevel;
-	goal: Goal;
+	goal: WeightGoal;
 	paceKgPerWeek: number;
 	durationWeeks: number;
 }

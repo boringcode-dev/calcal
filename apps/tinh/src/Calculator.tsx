@@ -120,6 +120,9 @@ export function Calculator({ meta }: { meta: Meta }) {
 	const [bodyForm, setBodyForm] = useState<BodyForm>(() => toBodyForm(state));
 	const [bodyErrors, setBodyErrors] = useState<BodyErrors>({});
 	const [durationInput, setDurationInput] = useState(String(state.durationWeeks));
+	const [targetBodyFatInput, setTargetBodyFatInput] = useState(
+		state.targetBodyFatPct === null ? "" : String(state.targetBodyFatPct),
+	);
 	const [goalErrors, setGoalErrors] = useState<GoalErrors>({});
 	const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -148,10 +151,24 @@ export function Calculator({ meta }: { meta: Meta }) {
 	const submitGoal = (): GoalErrors => {
 		const result = validateDuration(durationInput, meta, t);
 		const errors: GoalErrors = result.error ? { duration: result.error } : {};
+		let targetBodyFatPct: number | null = null;
+		if (state.profile.bodyFatPct !== null) {
+			const raw = targetBodyFatInput.trim();
+			if (raw !== "") {
+				const parsed = parseNumber(raw);
+				if (parsed === null) {
+					errors.targetBodyFat = t.common.invalidNumber;
+				} else if (parsed < meta.limits.bodyFatMin || parsed > meta.limits.bodyFatMax) {
+					errors.targetBodyFat = rangeMessage(t, meta.limits.bodyFatMin, meta.limits.bodyFatMax);
+				} else {
+					targetBodyFatPct = parsed;
+				}
+			}
+		}
 		setGoalErrors(errors);
-		if (typeof result.weeks === "number") {
+		if (typeof result.weeks === "number" && Object.keys(errors).length === 0) {
 			const weeks = result.weeks;
-			setState((previous) => ({ ...previous, durationWeeks: weeks }));
+			setState((previous) => ({ ...previous, durationWeeks: weeks, targetBodyFatPct }));
 			setStep(2);
 		}
 		return errors;
@@ -185,15 +202,28 @@ export function Calculator({ meta }: { meta: Meta }) {
 
 			{step === 1 ? (
 				<GoalStep
-					goal={state.goal}
+					weightGoal={state.weightGoal}
 					pace={state.paceKgPerWeek}
 					duration={durationInput}
 					weightKg={state.profile.weightKg}
+					bodyFatPct={state.profile.bodyFatPct}
+					targetBodyFat={targetBodyFatInput}
 					errors={goalErrors}
 					meta={meta}
-					onGoalChange={(goal) => setState((previous) => ({ ...previous, goal }))}
+					onWeightGoalChange={(weightGoal) => {
+						setState((previous) => ({ ...previous, weightGoal }));
+						setGoalErrors((previous) =>
+							previous.targetBodyFat ? { ...previous, targetBodyFat: undefined } : previous,
+						);
+					}}
 					onPaceChange={(pace) => setState((previous) => ({ ...previous, paceKgPerWeek: pace }))}
 					onDurationChange={setDurationInput}
+					onTargetBodyFatChange={(value) => {
+						setTargetBodyFatInput(value);
+						setGoalErrors((previous) =>
+							previous.targetBodyFat ? { ...previous, targetBodyFat: undefined } : previous,
+						);
+					}}
 					onBack={() => setStep(0)}
 					onContinue={submitGoal}
 				/>
@@ -202,6 +232,7 @@ export function Calculator({ meta }: { meta: Meta }) {
 			{step === 2 ? (
 				<ResultsStep
 					results={results}
+					activityLevel={state.profile.activity}
 					meta={meta}
 					onBack={() => setStep(1)}
 					onContinue={() => setStep(3)}

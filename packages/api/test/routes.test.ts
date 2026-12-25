@@ -30,6 +30,8 @@ describe("GET /meta", () => {
 		expect(body.activityFactors).toHaveLength(5);
 		expect(body.energy.kcalPerKgFat).toBe(7700);
 		expect(body.macroRanges.proteinGPerKg.lose).toBe(2.2);
+		expect(body.macroRanges.proteinGPerKg.recomp).toBe(2.2);
+		expect(body.macroRanges.proteinGPerKg.muscle).toBe(2.0);
 	});
 });
 

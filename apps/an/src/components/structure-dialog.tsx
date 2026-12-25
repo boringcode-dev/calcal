@@ -1,6 +1,6 @@
 import type { Meta } from "@calcal/api";
 import { useLang } from "@calcal/i18n";
-import { Button } from "@calcal/ui";
+import { Button, Dialog, Input } from "@calcal/ui";
 import type { PlannerState } from "../lib/plan";
 
 function Stepper({
@@ -46,28 +46,35 @@ function Stepper({
 	);
 }
 
-export function StructureBar({
+export function StructureDialog({
+	open,
 	state,
 	meta,
+	mealNames,
 	total,
 	ratioValid,
 	onMainCountChange,
 	onSnackCountChange,
-	onRegenerate,
+	onRatioChange,
+	onEvenRatios,
+	onClose,
 }: {
+	open: boolean;
 	state: PlannerState;
 	meta: Meta;
+	mealNames: string[];
 	total: number;
 	ratioValid: boolean;
 	onMainCountChange: (value: number) => void;
 	onSnackCountChange: (value: number) => void;
-	onRegenerate: () => void;
+	onRatioChange: (index: number, value: number) => void;
+	onEvenRatios: () => void;
+	onClose: () => void;
 }) {
 	const { t } = useLang();
 	return (
-		<section className="mt-6 border-t border-line pt-4">
-			<h2 className="text-xl">{t.planner.mealsTitle}</h2>
-			<div className="mt-3 flex flex-wrap items-end gap-6">
+		<Dialog open={open} title={t.planner.mealsTitle} closeLabel={t.common.close} onClose={onClose}>
+			<div className="flex flex-wrap items-start gap-6">
 				<Stepper
 					label={t.planner.mains}
 					value={state.mainCount}
@@ -92,22 +99,58 @@ export function StructureBar({
 						{total}%
 					</p>
 				</div>
-				<Button
-					type="button"
-					variant="secondary"
-					size="sm"
-					disabled={!ratioValid}
-					onClick={onRegenerate}
-				>
-					{t.planner.regenerate}
-				</Button>
 			</div>
-			<p className="mt-1 text-xs text-muted">{t.planner.ratioHint}</p>
+			<p className="mt-2 text-xs text-muted">{t.planner.ratioHint}</p>
 			{!ratioValid ? (
 				<p role="alert" className="mt-1 text-sm font-medium text-accent">
 					{t.planner.ratioError}
 				</p>
 			) : null}
-		</section>
+
+			<div className="mt-5">
+				<div className="flex items-center justify-between gap-2">
+					<p className="label-caps m-0">{t.planner.ratio}</p>
+					<button
+						type="button"
+						onClick={onEvenRatios}
+						className="text-xs text-accent underline underline-offset-2 hover:text-accent-strong"
+					>
+						{t.planner.evenShares}
+					</button>
+				</div>
+				<ul className="mt-2 grid gap-2">
+					{state.meals.map((meal, index) => {
+						const inputId = `structure-ratio-${meal.id}`;
+						return (
+							<li key={meal.id} className="flex items-center justify-between gap-3">
+								<label htmlFor={inputId} className="text-sm">
+									{mealNames[index] ?? ""}
+								</label>
+								<div className="flex items-center gap-1">
+									<Input
+										id={inputId}
+										type="number"
+										inputMode="decimal"
+										min={0}
+										max={100}
+										step="0.01"
+										value={state.ratios[index] ?? 0}
+										onChange={(event) => onRatioChange(index, Number(event.target.value))}
+										className="w-24"
+									/>
+									<span className="text-sm">%</span>
+								</div>
+							</li>
+						);
+					})}
+				</ul>
+			</div>
+
+			<div className="mt-6 flex justify-end">
+				<Button type="button" onClick={onClose}>
+					{t.planner.done}
+				</Button>
+			</div>
+		</Dialog>
 	);
 }

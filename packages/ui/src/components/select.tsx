@@ -42,13 +42,22 @@ export function Select({ value, onValueChange, children, id, ariaLabel, classNam
 	);
 }
 
-export function SelectItem({ value, children }: { value: string; children: ReactNode }) {
+export function SelectItem({
+	value,
+	children,
+	aside,
+}: {
+	value: string;
+	children: ReactNode;
+	aside?: ReactNode;
+}) {
 	return (
 		<SelectPrimitive.Item
 			value={value}
-			className="relative flex cursor-default select-none items-center px-3 py-2 text-base text-ink outline-none data-[highlighted]:bg-line/50"
+			className="relative flex cursor-default select-none items-center justify-between gap-4 px-3 py-2 text-base text-ink outline-none data-[highlighted]:bg-line/50"
 		>
 			<SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+			{aside ? <span className="tnum shrink-0 text-xs text-muted">{aside}</span> : null}
 		</SelectPrimitive.Item>
 	);
 }

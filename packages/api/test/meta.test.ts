@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MACRO_PROFILES } from "@calcal/calc";
 import { META } from "../src/meta";
 
 describe("META", () => {
@@ -17,7 +18,7 @@ describe("META", () => {
 
 	it("keeps macro ranges ordered", () => {
 		expect(META.macroRanges.fatPctMin).toBeLessThan(META.macroRanges.fatPctMax);
-		for (const goal of ["lose", "maintain", "gain"] as const) {
+		for (const goal of MACRO_PROFILES) {
 			expect(META.macroRanges.proteinGPerKg[goal]).toBeGreaterThan(0);
 			expect(META.macroRanges.fatEnergyPct[goal]).toBeGreaterThanOrEqual(
 				META.macroRanges.fatPctMin,

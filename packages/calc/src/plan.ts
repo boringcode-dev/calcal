@@ -1,8 +1,13 @@
 import type { Food, FoodGroup, MacroTargets, MealKind, Nutrition, PlanRow, Recipe } from "./types";
 
-const SERVING_STEP = 0.5;
+export const SERVING_STEP = 0.5;
+export const FAT_SERVING_STEP = 0.1;
 const MAX_SERVINGS = 12;
 const GROUP_ORDER: FoodGroup[] = ["protein", "carb", "fat", "vegetable"];
+
+export function servingStepForGroup(group: FoodGroup): number {
+	return group === "fat" ? FAT_SERVING_STEP : SERVING_STEP;
+}
 
 const DOMINANT_NUTRIENT: Record<"protein" | "carb" | "fat", "protein" | "carbs" | "fat"> = {
 	protein: "protein",
@@ -81,9 +86,10 @@ function candidateFoods(group: FoodGroup, foods: Food[], excluded: Set<string>):
 	});
 }
 
-function roundToStep(value: number): number {
-	const stepped = Math.round(value / SERVING_STEP) * SERVING_STEP;
-	return Math.min(MAX_SERVINGS, Math.max(SERVING_STEP, stepped));
+function roundToStep(value: number, step: number): number {
+	const stepped = Math.round(value / step) * step;
+	const clamped = Math.min(MAX_SERVINGS, Math.max(step, stepped));
+	return Math.round(clamped * 10) / 10;
 }
 
 function score(total: Nutrition, target: MacroTargets): number {
@@ -120,6 +126,7 @@ export interface PlanMealInput {
 	groups: FoodGroup[];
 	foods: Food[];
 	excludeSlugs?: string[];
+	randomize?: boolean;
 }
 
 export function planMeal(input: PlanMealInput): PlanRow[] {
@@ -134,19 +141,22 @@ export function planMeal(input: PlanMealInput): PlanRow[] {
 
 	for (const group of selected) {
 		const candidates = candidateFoods(group, input.foods, excluded);
-		const food = candidates[0];
+		const food = input.randomize
+			? candidates[Math.floor(Math.random() * candidates.length)]
+			: candidates[0];
 		if (!food) {
 			continue;
 		}
 		const perServing = perServingNutrition(food);
-		let servings = SERVING_STEP;
+		const step = servingStepForGroup(group);
+		let servings = step;
 		if (group !== "vegetable") {
 			const nutrient = DOMINANT_NUTRIENT[group];
 			const perServingNutrient = perServing[nutrient];
 			servings =
 				perServingNutrient > 0
-					? roundToStep(input.target[nutrient] / perServingNutrient)
-					: SERVING_STEP;
+					? roundToStep(input.target[nutrient] / perServingNutrient, step)
+					: step;
 		}
 		chosen.push({ food, servings });
 	}
@@ -155,20 +165,27 @@ export function planMeal(input: PlanMealInput): PlanRow[] {
 		return [];
 	}
 
-	let best = score(rowsNutrition(chosen), input.target);
-	for (let iteration = 0; iteration < 50; iteration += 1) {
+	optimizeServings(chosen, input.target);
+
+	return chosen.map((row) => ({ foodSlug: row.food.slug, servings: row.servings }));
+}
+
+function optimizeServings(chosen: ChosenFood[], target: MacroTargets, maxIterations = 80): void {
+	let best = score(rowsNutrition(chosen), target);
+	for (let iteration = 0; iteration < maxIterations; iteration += 1) {
 		let improved = false;
 		for (const row of chosen) {
+			const step = servingStepForGroup(row.food.group);
 			const original = row.servings;
 			let bestServings = original;
 			let bestError = best;
-			for (const delta of [-SERVING_STEP, SERVING_STEP]) {
-				const candidate = original + delta;
-				if (candidate < SERVING_STEP || candidate > MAX_SERVINGS) {
+			for (const delta of [-step, step]) {
+				const candidate = Math.round((original + delta) * 10) / 10;
+				if (candidate < step - 1e-9 || candidate > MAX_SERVINGS + 1e-9) {
 					continue;
 				}
 				row.servings = candidate;
-				const error = score(rowsNutrition(chosen), input.target);
+				const error = score(rowsNutrition(chosen), target);
 				if (error < bestError - 1e-9) {
 					bestError = error;
 					bestServings = candidate;
@@ -184,8 +201,58 @@ export function planMeal(input: PlanMealInput): PlanRow[] {
 			break;
 		}
 	}
+}
 
-	return chosen.map((row) => ({ foodSlug: row.food.slug, servings: row.servings }));
+export interface AllocateFoodsToMealsInput {
+	mealTargets: MacroTargets[];
+	foods: Food[];
+}
+
+export function allocateFoodsToMeals(input: AllocateFoodsToMealsInput): PlanRow[][] {
+	if (input.mealTargets.length === 0) {
+		return [];
+	}
+	for (const target of input.mealTargets) {
+		validateTarget(target);
+	}
+	const mealRows: ChosenFood[][] = input.mealTargets.map(() => []);
+	const mealSlugs: Set<string>[] = input.mealTargets.map(() => new Set());
+	const addFood = (mealIndex: number, food: Food) => {
+		const slugs = mealSlugs[mealIndex];
+		const rows = mealRows[mealIndex];
+		if (!slugs || !rows || slugs.has(food.slug)) {
+			return;
+		}
+		slugs.add(food.slug);
+		rows.push({ food, servings: servingStepForGroup(food.group) });
+	};
+	for (const group of GROUP_ORDER) {
+		const groupFoods = input.foods.filter((food) => food.group === group);
+		if (groupFoods.length === 0) {
+			continue;
+		}
+		const mealCount = input.mealTargets.length;
+		for (let mealIndex = 0; mealIndex < mealCount; mealIndex += 1) {
+			const food = groupFoods[mealIndex % groupFoods.length];
+			if (food) {
+				addFood(mealIndex, food);
+			}
+		}
+		for (let index = mealCount; index < groupFoods.length; index += 1) {
+			const food = groupFoods[index];
+			if (food) {
+				addFood((index - mealCount) % mealCount, food);
+			}
+		}
+	}
+	return mealRows.map((chosen, index) => {
+		const target = input.mealTargets[index];
+		if (!target || chosen.length === 0) {
+			return [];
+		}
+		optimizeServings(chosen, target);
+		return chosen.map((row) => ({ foodSlug: row.food.slug, servings: row.servings }));
+	});
 }
 
 export function mealNutrition(rows: PlanRow[], foods: Food[]): Nutrition {
@@ -250,6 +317,21 @@ function relativeMacroError(actual: Nutrition, target: MacroTargets): number {
 		(actual.fat - target.fat) / Math.max(target.fat, 1),
 	];
 	return terms.reduce((sum, term) => sum + term * term, 0);
+}
+
+export function suggestRecipeMultiplier(recipe: Recipe, target: MacroTargets): number {
+	validateTarget(target);
+	let best = 0.5;
+	let bestError = Number.POSITIVE_INFINITY;
+	for (let step = 0; step <= 10; step += 1) {
+		const multiplier = 0.5 + step * 0.5;
+		const error = relativeMacroError(scaleNutrition(recipe.perServing, multiplier), target);
+		if (error < bestError - 1e-9) {
+			bestError = error;
+			best = multiplier;
+		}
+	}
+	return best;
 }
 
 export interface SuggestRecipesInput {

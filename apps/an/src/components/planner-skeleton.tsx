@@ -8,12 +8,11 @@ export function PlannerSkeleton() {
 				{t.common.loading}
 			</p>
 			<div aria-hidden="true" className="mt-6">
-				<div className="h-36 border border-line bg-surface" />
-				<div className="mt-6 h-24 border-t border-line" />
-				<div className="mt-6 h-64 border border-line bg-surface" />
-				<div className="mt-6 grid gap-5">
+				<div className="h-44 border border-line bg-surface" />
+				<div className="mt-4 h-8" />
+				<div className="grid gap-3">
 					{[0, 1, 2, 3].map((index) => (
-						<div key={index} className="h-72 border border-line bg-surface" />
+						<div key={index} className="h-28 border border-line bg-surface" />
 					))}
 				</div>
 			</div>
