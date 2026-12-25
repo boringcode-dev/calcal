@@ -1,5 +1,7 @@
 export { cn } from "./lib/cn";
 export { setPageMeta } from "./lib/seo";
+export { dismissLaunchVeil, initPwa, usePwaState } from "./lib/pwa";
+export type { PwaState } from "./lib/pwa";
 export {
 	APP_URLS,
 	foodHandoffUrl,
@@ -32,6 +34,7 @@ export { Header } from "./layout/header";
 export type { AppId } from "./layout/header";
 export { Footer } from "./layout/footer";
 export { LangToggle } from "./layout/lang-toggle";
+export { PwaControls } from "./layout/pwa-controls";
 
 export { Stat } from "./data/stat";
 export { formatNumber, NutritionTable } from "./data/nutrition-table";

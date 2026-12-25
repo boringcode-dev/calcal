@@ -332,6 +332,18 @@ export const vi = {
 		catFat: "Béo",
 		catMixed: "Hỗn hợp",
 	},
+	pwa: {
+		install: "Cài ứng dụng",
+		installTitle: "Cài CalCal",
+		installCopy:
+			"Thêm CalCal vào màn hình chính để mở nhanh toàn màn hình và dùng các công cụ đã xem khi ngoại tuyến.",
+		installIosShare: "Nhấn biểu tượng Chia sẻ trên thanh công cụ Safari.",
+		installIosAdd: "Cuộn xuống và chọn Thêm vào Màn hình chính.",
+		installDismiss: "Không hiện lại",
+		installConfirm: "Cài ứng dụng",
+		installScreenshotAlt: "CalCal khi cài thành ứng dụng",
+		updateAria: "Đã có bản mới — nhấn để tải lại",
+	},
 } as const;
 
 type Widen<T> = T extends string

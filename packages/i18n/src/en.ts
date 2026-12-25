@@ -336,4 +336,16 @@ export const en: Dict = {
 		catFat: "Fat",
 		catMixed: "Mixed",
 	},
+	pwa: {
+		install: "Install app",
+		installTitle: "Install CalCal",
+		installCopy:
+			"Add CalCal to your home screen for a quicker, full-screen experience with offline access to the tools you have opened.",
+		installIosShare: "Tap the Share icon in Safari's toolbar.",
+		installIosAdd: "Scroll down and tap Add to Home Screen.",
+		installDismiss: "Don't show again",
+		installConfirm: "Install app",
+		installScreenshotAlt: "CalCal as an installed app",
+		updateAria: "A new version is available — tap to refresh",
+	},
 };

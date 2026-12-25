@@ -6,7 +6,7 @@ import type { AppId } from "./header";
 export function Footer({ current }: { current: AppId }) {
 	const { t } = useLang();
 	return (
-		<footer className="border-t border-line">
+		<footer className="border-t border-line pb-[env(safe-area-inset-bottom)]">
 			<div className="mx-auto grid max-w-5xl gap-3 px-4 py-8 text-sm text-muted sm:grid-cols-2">
 				<div>
 					<p className="m-0 font-display text-lg font-semibold text-ink">

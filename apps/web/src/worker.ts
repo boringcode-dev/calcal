@@ -4,6 +4,11 @@ import { Hono } from "hono";
 
 const app = new Hono<{ Bindings: Env }>();
 
+app.get("/api/version", (c) => {
+	c.header("Cache-Control", "no-store");
+	return c.json({ version: c.env.APP_VERSION ?? "dev" });
+});
+
 app.route("/api/v1", createApiRouter());
 app.route("/plan/api/v1", createApiRouter());
 app.route("/lookup/api/v1", createApiRouter());
