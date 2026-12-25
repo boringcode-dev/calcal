@@ -45,26 +45,16 @@ jobs:
           fi
           echo "value=$alias" >> "$GITHUB_OUTPUT"
 
-      - name: Ensure preview worker exists
+      - name: Select preview worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          worker="calcal"
-          status=$(curl -s -o /dev/null -w "%{http_code}" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$worker" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
-          if [ "$status" = "404" ]; then
-            echo "Worker $worker does not exist yet; creating a bootstrap script for preview versions."
-            tmp=$(mktemp -d)
-            trap 'rm -rf "$tmp"' EXIT
-            printf 'export default { async fetch() { return new Response("Preview worker is not deployed yet.", { status: 503 }); } };\n' > "$tmp/bootstrap.js"
-            curl -fsS -X PUT "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$worker" \
-              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-              -F 'metadata={"main_module":"bootstrap.js","compatibility_date":"2026-12-14"};type=application/json' \
-              -F "bootstrap.js=@$tmp/bootstrap.js;type=application/javascript+module" >/dev/null
-          elif [ "$status" != "200" ]; then
-            echo "::error::Unexpected status $status checking worker $worker."
-            exit 1
+          legacy_status=$(curl -s -o /dev/null -w "%{http_code}" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/calcal-calc" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+          if [ "$legacy_status" = "200" ]; then
+            echo "Targeting legacy worker calcal-calc for previews until the calcal rename deploys."
+            sed -i '0,/name: "calcal"/s//name: "calcal-calc"/' apps/web/cloudflare.config.ts
           fi
 
       - name: Upload preview version
