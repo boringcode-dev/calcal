@@ -83,7 +83,7 @@ jobs:
           legacy_status=$(curl -s -o /dev/null -w "%{http_code}" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/calcal-calc" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
           if [ "$legacy_status" = "200" ]; then
             echo "Targeting legacy worker calcal-calc for previews until the calcal rename deploys."
-            sed -i '0,/name: "calcal"/s//name: "calcal-calc"/' apps/web/cloudflare.config.ts
+            perl -0pi -e 's/name: "calcal"/name: "calcal-calc"/' apps/web/cloudflare.config.ts
           fi
 
       - name: Upload preview version
