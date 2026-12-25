@@ -43,7 +43,7 @@ export function FoodPage({ slug }: { slug: string }) {
 			return (
 				<div>
 					<h1 className="mt-0 text-3xl">{t.lookup.notFound}</h1>
-					<Link to="/" className="text-accent underline underline-offset-4">
+					<Link to="/lookup/" className="text-accent underline underline-offset-4">
 						{t.lookup.backHome}
 					</Link>
 				</div>
@@ -76,7 +76,7 @@ export function FoodPage({ slug }: { slug: string }) {
 
 	return (
 		<article>
-			<Link to="/" className="text-sm text-muted underline underline-offset-4">
+			<Link to="/lookup/" className="text-sm text-muted underline underline-offset-4">
 				← {t.lookup.backToFoods}
 			</Link>
 			<header className="mt-3 border-b-2 border-ink pb-4">
@@ -124,7 +124,7 @@ export function FoodPage({ slug }: { slug: string }) {
 				<a href={foodHandoffUrl(food.slug)} className={buttonVariants({ variant: "primary" })}>
 					{t.lookup.addToPlan}
 				</a>
-				<Link to="/sources" className="text-sm text-accent underline underline-offset-4">
+				<Link to="/lookup/sources" className="text-sm text-accent underline underline-offset-4">
 					{t.lookup.sourcesTitle}
 				</Link>
 			</div>

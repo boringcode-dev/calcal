@@ -62,7 +62,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          cd apps/tinh
+          cd apps/web
           d1_id_filter='(if type == "array" then (.[0] // {}) elif type == "object" then ((if has("result") then .result else . end) | (if type == "array" then (.[0] // {}) else . end)) else {} end) | (.uuid // .id // empty)'
           db_id=$(npx cf d1 list --name calcal --fields uuid | jq -r "$d1_id_filter")
           if [ -z "$db_id" ]; then
@@ -75,9 +75,28 @@ jobs:
           fi
           npx cf d1 migrations apply "$db_id" --dir ../../migrations
 
-      - name: Deploy Workers
+      - name: Deploy Worker
         if: steps.cloudflare.outputs.configured == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npm run deploy
+
+      - name: Remove legacy split workers and routes
+        if: steps.cloudflare.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          zone_id=$(curl -fsS "https://api.cloudflare.com/client/v4/zones?name=boringcode.dev" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq -r '.result[0].id // empty')
+          if [ -n "$zone_id" ]; then
+            routes=$(curl -fsS "https://api.cloudflare.com/client/v4/zones/$zone_id/workers/routes" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+            echo "$routes" | jq -r '.result[] | select((.pattern == "calcal.boringcode.dev/plan/*" or .pattern == "calcal.boringcode.dev/lookup/*") or (.script == "calcal-plan" or .script == "calcal-lookup")) | .id' | while read -r route_id; do
+              if [ -n "$route_id" ]; then
+                curl -fsS -X DELETE "https://api.cloudflare.com/client/v4/zones/$zone_id/workers/routes/$route_id" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" >/dev/null
+              fi
+            done
+          fi
+          npx cf workers delete calcal-plan --force || true
+          npx cf workers delete calcal-lookup --force || true

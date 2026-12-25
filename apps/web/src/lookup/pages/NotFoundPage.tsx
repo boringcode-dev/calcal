@@ -12,7 +12,7 @@ export function NotFoundPage() {
 	return (
 		<div>
 			<h1 className="mt-0 text-4xl">{t.lookup.notFound}</h1>
-			<Link to="/" className="text-accent underline underline-offset-4">
+			<Link to="/lookup/" className="text-accent underline underline-offset-4">
 				{t.lookup.backHome}
 			</Link>
 		</div>

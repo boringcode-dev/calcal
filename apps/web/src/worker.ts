@@ -3,7 +3,10 @@ import type { SitemapEntry } from "@calcal/api";
 import { Hono } from "hono";
 
 const app = new Hono<{ Bindings: Env }>();
+
 app.route("/api/v1", createApiRouter());
+app.route("/plan/api/v1", createApiRouter());
+app.route("/lookup/api/v1", createApiRouter());
 
 app.get("/sitemap.xml", async (c) => {
 	const origin = new URL(c.req.url).origin;
@@ -12,6 +15,7 @@ app.get("/sitemap.xml", async (c) => {
 		{ loc: `${origin}/`, changefreq: "monthly", priority: 1 },
 		{ loc: `${origin}/plan/`, changefreq: "monthly", priority: 0.9 },
 		{ loc: `${origin}/lookup/`, changefreq: "weekly", priority: 0.9 },
+		{ loc: `${origin}/lookup/sources`, changefreq: "monthly", priority: 0.6 },
 		...foods.map((food) => ({
 			loc: `${origin}/lookup/foods/${food.slug}`,
 			changefreq: "monthly" as const,
@@ -36,5 +40,10 @@ app.get("/robots.txt", (c) => {
 		"Cache-Control": "public, max-age=3600",
 	});
 });
+
+for (const legacy of ["/plan", "/lookup"]) {
+	app.get(`${legacy}/sitemap.xml`, (c) => c.redirect("/sitemap.xml", 301));
+	app.get(`${legacy}/robots.txt`, (c) => c.redirect("/robots.txt", 301));
+}
 
 export default app;

@@ -41,7 +41,7 @@ export function RecipePage({ slug }: { slug: string }) {
 			return (
 				<div>
 					<h1 className="mt-0 text-3xl">{t.lookup.notFound}</h1>
-					<Link to="/" className="text-accent underline underline-offset-4">
+					<Link to="/lookup/" className="text-accent underline underline-offset-4">
 						{t.lookup.backHome}
 					</Link>
 				</div>
@@ -74,7 +74,7 @@ export function RecipePage({ slug }: { slug: string }) {
 
 	return (
 		<article>
-			<Link to="/?tab=recipes" className="text-sm text-muted underline underline-offset-4">
+			<Link to="/lookup/?tab=recipes" className="text-sm text-muted underline underline-offset-4">
 				← {t.lookup.backToRecipes}
 			</Link>
 			<header className="mt-3 border-b-2 border-ink pb-4">
